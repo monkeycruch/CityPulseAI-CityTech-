@@ -1,5 +1,7 @@
 # CityPulse AI — Data, Equity Scoring & Dashboard
 
+> **Development branch: 311-v2.** This branch fixes scoring consistency and test-row alignment. Historical model/fairness figures below are prior prototype results, not revalidated V2 results. The model learns formula-generated labels; it does not establish actual repair urgency. Imad's backend thresholds are not changed.
+
 **CET4973 — Intro to Artificial Intelligence | Spring 2026**  
 **New York City College of Technology, CUNY**  
 **Team:** Mohammed Imad, Ronny Yeap  
@@ -50,26 +52,26 @@ CityPulseAI-CityTech-/
 ## How to Run
 
 ### 1 — Model Training Pipeline
-1. Open `notebooks/CityPulse_Real_311_Pipeline.ipynb` in Google Colab
+1. Open `CityPulse_Real_311_Pipeline.ipynb` from this branch in Google Colab and upload this branch's `scoring_formula.py` into `/content`.
 2. Add your Socrata API token to Colab Secrets as `SOCRATA_TOKEN`
 3. Runtime → **Run all** (`Ctrl+F9`)
 4. Downloads figures and CSV to `/content/`
 
 ### 2 — FastAPI Backend
-1. Open `notebooks/CityPulse_Backend.ipynb` in Google Colab
+1. Open `CityPulse_Backend.ipynb` in Google Colab
 2. Add your ngrok token to Colab Secrets as `NGROK_AUTHTOKEN` with Notebook access ON
 3. Run all 5 cells in order
 4. Cell 5 outputs a public ngrok URL — keep this cell running
 5. Copy the URL into the dashboard HTML
 
 ### 3 — Dashboard
-1. Open `dashboard/citypulse_dashboard_api.html` in a text editor
+1. Open `index.html` in a text editor
 2. Replace `YOUR_NGROK_URL_HERE` with your ngrok URL from Step 2
 3. Open the file in your browser
 
 ### 4 — Scoring Formula (standalone)
 ```bash
-python src/scoring_formula.py
+python scoring_formula.py
 ```
 Prints a working demo with 3 example incidents scored and explained.
 
@@ -110,7 +112,7 @@ Priority Score = (Severity × Weather) + Impact + Complaints + Accessibility
 | Random Forest | 0.950 | 0.922 | Slight overfitting |
 | XGBoost (final model) | ~0.950 | ~0.940 | Best Critical class recall |
 
-**XGBoost was selected as the final deployed model** because it correctly identifies Critical incidents with the best recall among all three models.
+**XGBoost was selected in the historical experiment** for Critical-class recall. The current shared application does not load a trained model; deployment is unverified.
 
 **Feature importance (XGBoost):**
 
@@ -126,7 +128,7 @@ Priority Score = (Severity × Weather) + Impact + Complaints + Accessibility
 
 ## Fairness Results (Disparate Impact Ratio)
 
-All 5 NYC boroughs pass the 0.80 four-fifths rule threshold on real data:
+Historical notebook results (not validated; prediction-to-record alignment has been corrected in V2 and these figures must be recomputed):
 
 | Borough | DIR | Result |
 |---|---|---|
@@ -136,7 +138,7 @@ All 5 NYC boroughs pass the 0.80 four-fifths rule threshold on real data:
 | Bronx | 1.23 | ✅ PASS |
 | Manhattan | 1.00 | ✅ PASS (reference) |
 
-Outer boroughs score above 1.00, meaning they receive proportionally more high-priority attention than Manhattan — directly addressing the historical underreporting bias.
+The historical ratios above should not be used as evidence of fairness until the corrected notebook is rerun. Priority allocation ratios do not measure actual repair outcomes.
 
 ---
 
@@ -205,3 +207,7 @@ pyngrok
 ## License
 
 For academic use only — CET4973 Spring 2026, New York City College of Technology, CUNY.
+
+## V2 validation and integration
+
+Run `python -m pip install pandas numpy` then `python -m unittest discover -s tests -v` from the repository root. The new notebook clears historical outputs and imports the shared scoring engine. Rerun it to regenerate CSVs and fairness results; retain source identifiers, dates and status. The `samples` branch stores historical CSVs separately. Do not import V2 data into the production database until the schema, upsert key, and threshold policy have been agreed with the backend owner. The 311 sample uses proxy features and is not a random sample. No production database writes are part of this branch.
