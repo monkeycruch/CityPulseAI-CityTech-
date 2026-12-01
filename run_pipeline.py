@@ -7,11 +7,13 @@ from datetime import date
 import pandas as pd
 from ingest_311 import fetch_311
 from clean_data import clean_311
-from feature_engineering import calibrate_complaints, engineer_features, FEATURE_VERSION, NORMALIZATIONS
+from feature_engineering import calibrate_complaints, engineer_features, SEVERITY_VERSIONS, NORMALIZATIONS
 from fairness import fairness_report
 from scoring_formula import SCORING_VERSION
 
-def run(raw, output, calibration_file=None, window=None, normalization=None):
+def run(raw, output, calibration_file=None, window=None, normalization=None, severity_profile="v2"):
+    if severity_profile not in SEVERITY_VERSIONS:
+        raise ValueError(f"Unknown severity profile: {severity_profile}")
     if normalization is not None and normalization not in NORMALIZATIONS:
         raise ValueError(f"Unknown complaint normalization: {normalization}")
     if "weather_version" in raw.columns:
@@ -33,7 +35,7 @@ def run(raw, output, calibration_file=None, window=None, normalization=None):
                 "normalization": method, "complaint_scores": calibrate_complaints(clean, method)}
         calibration = meta["complaint_scores"]
     fingerprint = hashlib.sha256(json.dumps(meta, sort_keys=True).encode()).hexdigest()
-    scored = engineer_features(clean, calibration)
+    scored = engineer_features(clean, calibration, severity_profile)
     scored["calibration_id"] = fingerprint
     scored["complaint_normalization"] = method
     scored.to_csv(output / "citypulse_real_311_scored.csv", index=False)
@@ -41,7 +43,7 @@ def run(raw, output, calibration_file=None, window=None, normalization=None):
     (output / "calibration.json").write_text(json.dumps(meta, indent=2))
     summary = {"input_records": len(raw), "valid_records": len(clean),
                "removed_records": len(raw)-len(clean), "window": window,
-               "calibration_id": fingerprint, "complaint_normalization": method, "scoring_version": SCORING_VERSION, "feature_version": FEATURE_VERSION,
+               "calibration_id": fingerprint, "complaint_normalization": method, "scoring_version": SCORING_VERSION, "feature_version": SEVERITY_VERSIONS[severity_profile], "severity_profile": severity_profile,
                "priority_counts": scored.priority_tier.value_counts().reindex(
                    ["Critical", "High", "Medium", "Low"], fill_value=0).to_dict()}
     (output / "summary.json").write_text(json.dumps(summary, indent=2))
@@ -56,6 +58,7 @@ def main():
     parser.add_argument("--calibration", type=Path)
     parser.add_argument("--normalization", choices=NORMALIZATIONS,
                         help="Default minmax for new calibration; reuse stored method when provided")
+    parser.add_argument("--severity-profile", choices=SEVERITY_VERSIONS, default="v2")
     parser.add_argument("--output", type=Path, default=Path("output"))
     args = parser.parse_args()
     if args.input_csv:
@@ -68,7 +71,7 @@ def main():
             parser.error("Supply --start and --end (exclusive)")
         raw = fetch_311(args.start, args.end, max_rows=args.max_rows)
         window = {"start": args.start, "end_exclusive": args.end}
-    print(json.dumps(run(raw, args.output, args.calibration, window, args.normalization), indent=2))
+    print(json.dumps(run(raw, args.output, args.calibration, window, args.normalization, args.severity_profile), indent=2))
 
 if __name__ == "__main__":
     main()

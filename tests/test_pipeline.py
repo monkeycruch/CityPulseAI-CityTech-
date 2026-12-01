@@ -48,6 +48,50 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(scored.severity.tolist(), [4., 4., 3., 3.])
         self.assertAlmostEqual(scored.iloc[0].priority_score - scored.iloc[2].priority_score, 1.4)
 
+    def test_hazard_severity_v3(self):
+        cases = [
+            ("Street Light Condition", " Lamppost Wire Exposed ", 1., 5.),
+            ("Street Light Condition", "WOOD POLE WIRES EXPOSED", 1., 5.),
+            ("Street Light Condition", "Lamppost Knocked Down", 1., 5.),
+            ("Street Condition", "Cave-in", 3., 5.),
+            ("Street Light Condition", "Lamppost Leaning", 1., 4.),
+            ("Street Light Condition", "Fixture/Luminaire Hanging", 1., 4.),
+            ("Sidewalk Condition", "Sidewalk Collapsed", 2., 4.),
+            ("Street Condition", "Plate Condition - Open", 3., 4.),
+            ("Street Condition", "Pothole", 4., 4.),
+            ("Sidewalk Condition", "Broken Sidewalk", 2., 2.),
+            ("Street Light Condition", None, 1., 1.),
+        ]
+        raw = pd.concat([fixture().iloc[[0]].assign(unique_key=str(i+10),
+                         complaint_type=t, descriptor=d)
+                         for i, (t, d, _, _) in enumerate(cases)], ignore_index=True)
+        df = clean_311(raw)
+        cal = {b: 1.0 for b in BOROUGHS}
+        before = engineer_features(df, cal)
+        after = engineer_features(df, cal, "v3")
+        self.assertEqual(before.severity.tolist(), [x[2] for x in cases])
+        self.assertEqual(after.severity.tolist(), [x[3] for x in cases])
+        self.assertEqual(set(after.severity_profile), {"v3"})
+        for name in ["unique_key", "weather", "impact", "complaints", "accessibility"]:
+            pd.testing.assert_series_equal(before[name], after[name])
+        self.assertTrue((after.priority_score >= before.priority_score).all())
+        self.assertNotEqual(before.feature_version.iloc[0], after.feature_version.iloc[0])
+        with self.assertRaises(ValueError):
+            engineer_features(df, cal, "unknown")
+
+    def test_severity_profile_export(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            first = run(fixture(), root / "first", normalization="citywide")
+            second = run(fixture(), root / "second", root / "first" / "calibration.json",
+                         severity_profile="v3")
+            self.assertEqual(first["calibration_id"], second["calibration_id"])
+            self.assertEqual(second["severity_profile"], "v3")
+            self.assertEqual(second["feature_version"], "deterministic-proxy-v3-hazard-descriptors")
+            scored = pd.read_csv(root / "second" / "citypulse_real_311_scored.csv")
+            self.assertEqual(set(scored.severity_profile), {"v3"})
+            self.assertEqual(set(scored.feature_version), {second["feature_version"]})
+
     def test_fairness_missing(self):
         df = engineer_features(clean_311(fixture()),calibrate_complaints(clean_311(fixture())))
         out = fairness_report(df[df.borough!="Manhattan"])

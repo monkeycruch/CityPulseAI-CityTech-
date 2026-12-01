@@ -7,7 +7,7 @@ from clean_data import clean_311
 from feature_engineering import NORMALIZATIONS, calibrate_complaints, engineer_features
 from fairness import fairness_report
 from scoring_formula import SCORING_VERSION
-from feature_engineering import FEATURE_VERSION
+from feature_engineering import SEVERITY_VERSIONS
 
 CLASSES = ["Low", "Medium", "High", "Critical"]
 FEATURES = ["severity", "weather", "impact", "complaints", "accessibility"]
@@ -34,7 +34,9 @@ def verify_split(train, test):
     if set(train.unique_key) & set(test.unique_key):
         raise ValueError("Training and evaluation share unique keys")
 
-def evaluate(train, test, output):
+def evaluate(train, test, output, severity_profile="v2"):
+    if severity_profile not in SEVERITY_VERSIONS:
+        raise ValueError(f"Unknown severity profile: {severity_profile}")
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import accuracy_score, f1_score, recall_score, confusion_matrix
     from sklearn.utils.class_weight import compute_sample_weight
@@ -45,7 +47,8 @@ def evaluate(train, test, output):
     metrics, allocations, confusions, predictions, distributions = [], [], [], [], []
     cals = calibrations(train)
     for method, cal in cals.items():
-        a, b = engineer_features(train, cal), engineer_features(test, cal)
+        a, b = (engineer_features(train, cal, severity_profile),
+                engineer_features(test, cal, severity_profile))
         y, truth = a.priority_tier, b.priority_tier
         seen = [c for c in CLASSES if c in set(y)]
         missing = [c for c in CLASSES if c not in seen]
@@ -101,7 +104,7 @@ def evaluate(train, test, output):
     meta = {"train_records": len(train), "evaluation_records": len(test),
             "train_start": str(train.created_date.min()), "train_end": str(train.created_date.max()),
             "evaluation_start": str(test.created_date.min()), "evaluation_end": str(test.created_date.max()),
-            "calibrations": cals, "scoring_version": SCORING_VERSION, "feature_version": FEATURE_VERSION,
+            "calibrations": cals, "scoring_version": SCORING_VERSION, "feature_version": SEVERITY_VERSIONS[severity_profile], "severity_profile": severity_profile,
             "seed": SEED, "features": FEATURES,
             "target": "Formula-generated priority tiers, not observed urgency",
             "evaluation": "Exploratory temporal holdout; not final independent validation",
@@ -114,8 +117,10 @@ def main():
     p.add_argument("--train", required=True)
     p.add_argument("--evaluate", required=True)
     p.add_argument("--output", default="output/model_comparison")
+    p.add_argument("--severity-profile", choices=SEVERITY_VERSIONS, default="v2")
     args = p.parse_args()
-    print(evaluate(read_input(args.train), read_input(args.evaluate), args.output).to_string(index=False))
+    print(evaluate(read_input(args.train), read_input(args.evaluate), args.output,
+                   args.severity_profile).to_string(index=False))
 
 if __name__ == "__main__":
     main()
