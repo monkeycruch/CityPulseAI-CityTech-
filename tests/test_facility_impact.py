@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from facility_impact import (RULES, URL, WHERE, digest, distance_factor, nearest,
-                             prepare_facilities, enrich, export, load_snapshot)
+                             prepare_facilities, enrich, export, load_snapshot, hybrid_impact)
 
 def snapshot():
     records = [{"uid": str(i+1), "facname": category, "boro": "QUEENS",
@@ -54,6 +54,36 @@ class FacilityImpactTests(unittest.TestCase):
             prepare_facilities(records)
         with self.assertRaises(ValueError):
             enrich(incidents().assign(latitude=0),snapshot())
+
+    def test_hybrid_formula(self):
+        geo = [0., 0.5, 1., 2., 3.]
+        np.testing.assert_array_equal(hybrid_impact(geo), geo)
+        np.testing.assert_array_equal(hybrid_impact(geo, 1.5), [1.5, 1.75, 2., 2.5, 3.])
+        np.testing.assert_array_equal(hybrid_impact(geo, 3), [3.]*5)
+        for b in [-1, 3.1, float("nan"), float("inf")]:
+            with self.assertRaises(ValueError):
+                hybrid_impact(geo, b)
+        with self.assertRaises(ValueError):
+            hybrid_impact([3.1], 1.5)
+
+    def test_hybrid_export(self):
+        df = incidents().assign(latitude=40.8, feature_version="fixture")
+        pure, _ = enrich(df, snapshot())
+        hybrid, _ = enrich(df, snapshot(), 1.5)
+        self.assertEqual(pure.impact.iloc[0], 0.)
+        self.assertEqual(hybrid.impact_geographic.iloc[0], 0.)
+        self.assertEqual(hybrid.impact.iloc[0], 1.5)
+        self.assertEqual(hybrid.impact_baseline.iloc[0], 1.5)
+        self.assertEqual(hybrid.impact_version.iloc[0], "facdb-hybrid-v1")
+        self.assertTrue(hybrid.feature_version.iloc[0].endswith("facdb-hybrid-v1-baseline-1.5"))
+        for col in ["severity", "weather", "complaints", "accessibility",
+                    "hazard_review_required", "emergency_review_required", "facility_snapshot_id"]:
+            pd.testing.assert_series_equal(pure[col], hybrid[col])
+        with tempfile.TemporaryDirectory() as directory:
+            summary = export(df, snapshot(), directory, 1.5)
+            self.assertEqual(summary["impact_baseline"], 1.5)
+            self.assertEqual(summary["zero_geographic_impact"], 1)
+            self.assertEqual(summary["zero_impact"], 0)
 
     def test_export_and_cache(self):
         import json

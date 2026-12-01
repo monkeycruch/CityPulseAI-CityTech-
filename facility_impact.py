@@ -16,6 +16,7 @@ from fairness import fairness_report
 
 URL = "https://data.cityofnewyork.us/resource/ji82-xba5.json"
 VERSION = "facdb-nearest-v1"
+HYBRID_VERSION = "facdb-hybrid-v1"
 EARTH_RADIUS_M = 6371008.8
 RULES = {
     "school": ("SCHOOLS (K-12)", (
@@ -147,7 +148,20 @@ def distance_factor(distance_m):
     return np.select([d <= 200, d <= 400, d <= 500], [1., .5, .25], default=0.)
 
 
-def enrich(df, snapshot):
+def hybrid_impact(geographic, baseline=0.0):
+    """Uniform baseline with remaining score budget allocated to proximity."""
+    baseline = float(baseline)
+    geo = np.asarray(geographic, dtype=float)
+    if not np.isfinite(baseline) or not 0 <= baseline <= 3:
+        raise ValueError("Impact baseline must be finite and in [0, 3]")
+    if not np.isfinite(geo).all() or (geo < 0).any() or (geo > 3).any():
+        raise ValueError("Geographic impact must be finite and in [0, 3]")
+    return baseline + (3-baseline)/3 * geo
+
+
+def enrich(df, snapshot, baseline=0.0):
+    baseline = float(baseline)
+    hybrid_impact([], baseline)
     validate_snapshot(snapshot)
     if df.empty or df.unique_key.isna().any() or not df.unique_key.is_unique:
         raise ValueError("Expected nonempty scored input with unique identifiers")
@@ -171,23 +185,31 @@ def enrich(df, snapshot):
         out[f"impact_{category}_facility_name"] = subset.facname.to_numpy()[idx]
         out[f"impact_{category}_contribution"] = contribution
         out["impact"] += contribution
+    out["impact_geographic"] = out["impact"]
+    out["impact"] = hybrid_impact(out["impact_geographic"], baseline)
+    out["impact_baseline"] = baseline
+    version = VERSION if baseline == 0 else HYBRID_VERSION
     out = score_dataframe(out)
-    out["impact_version"] = VERSION
+    out["impact_version"] = version
     out["facility_snapshot_id"] = snapshot["sha256"]
     if "feature_version" in out:
-        out["feature_version"] = out["feature_version"].astype(str) + "+" + VERSION
+        suffix = version if baseline == 0 else f"{version}-baseline-{baseline}"
+        out["feature_version"] = out["feature_version"].astype(str) + "+" + suffix
     return out, audit
 
 
-def export(df, snapshot, output):
-    out, audit = enrich(df, snapshot)
+def export(df, snapshot, output, baseline=0.0):
+    out, audit = enrich(df, snapshot, baseline)
     root = Path(output)
     root.mkdir(parents=True, exist_ok=True)
     out.to_csv(root / "impact_scored.csv", index=False)
     audit.to_csv(root / "facility_audit.csv", index=False)
     fairness_report(out).to_csv(root / "fairness.csv", index=False)
     pd.crosstab(out.priority_tier_pre_impact, out.priority_tier).to_csv(root / "tier_changes.csv")
-    summary = {"records": len(out), "impact_version": VERSION,
+    summary = {"records": len(out), "impact_version": out.impact_version.iloc[0],
+               "impact_baseline": float(out.impact_baseline.iloc[0]),
+               "geographic_impact_mean": float(out.impact_geographic.mean()),
+               "zero_geographic_impact": int(out.impact_geographic.eq(0).sum()),
                "facility_snapshot_id": snapshot["sha256"],
                "facility_snapshot_retrieved_utc": snapshot["retrieved_utc"],
                "source_facilities": int(audit.source_records.sum()),
@@ -211,12 +233,18 @@ def main():
     p.add_argument("--input", required=True, type=Path)
     p.add_argument("--output", required=True, type=Path)
     p.add_argument("--snapshot", type=Path, default=Path("output/facility_cache/facdb_v1.json"))
+    p.add_argument("--baseline", type=float, default=0.0,
+                   help="Universal impact baseline in [0,3]; default 0 preserves pure geographic scoring")
     args = p.parse_args()
+    try:
+        hybrid_impact([], args.baseline)
+    except ValueError as exc:
+        p.error(str(exc))
     if args.output.resolve() == args.input.parent.resolve():
         p.error("Use a separate output directory")
     df = pd.read_csv(args.input, dtype={"unique_key":"string"})
     snapshot = load_snapshot(args.snapshot)
-    print(json.dumps(export(df, snapshot, args.output), indent=2))
+    print(json.dumps(export(df, snapshot, args.output, args.baseline), indent=2))
 
 
 if __name__ == "__main__":
