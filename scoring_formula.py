@@ -31,13 +31,14 @@ FEATURE_RANGES = {
 #              max = 5.0*1.5 + 3 + 2 + 2  = 14.5
 SCORE_MIN = 1.0
 SCORE_MAX = 14.5
+SCORING_VERSION = "311-v2"  # historical 311 thresholds, shared by pipeline
 
 # ---------------------------------------------------------------------------
 # Tier thresholds
 # ---------------------------------------------------------------------------
 TIER_THRESHOLDS = {
-    "Critical": 11.0,   # repair within 24 hours
-    "High":      7.0,   # repair within 48 hours
+    "Critical": 9.0 ,   # repair within 24 hours
+    "High":      6.5,   # repair within 48 hours
     "Medium":    4.0,   # schedule within 1-2 weeks
     "Low":       0.0,   # routine queue
 }
@@ -94,7 +95,7 @@ def score_incident(severity, weather, impact, complaints, accessibility,
                 )
 
     score = (severity * weather) + impact + complaints + accessibility
-    return round(score, 4)
+    return round(score, 2)
 
 
 def assign_tier(score):
@@ -120,6 +121,9 @@ def assign_tier(score):
     >>> assign_tier(2.1)
     'Low'
     """
+    import math
+    if not math.isfinite(score):
+        raise ValueError("Priority score must be finite")
     if score >= TIER_THRESHOLDS["Critical"]:
         return "Critical"
     elif score >= TIER_THRESHOLDS["High"]:
@@ -144,7 +148,7 @@ def score_dataframe(df, validate=True):
     Parameters
     ----------
     df       : pd.DataFrame — input feature DataFrame
-    validate : bool         — check feature ranges row by row (slower)
+    validate : bool         — check finite values and feature ranges
 
     Returns
     -------
@@ -171,6 +175,12 @@ def score_dataframe(df, validate=True):
         raise ValueError(f"DataFrame is missing columns: {missing}")
 
     df = df.copy()
+    import numpy as np
+    for name, (lo, hi) in FEATURE_RANGES.items():
+        values = pd.to_numeric(df[name], errors="raise")
+        if validate and not (np.isfinite(values) & values.between(lo, hi)).all():
+            raise ValueError(f"Invalid {name}: values must be finite and in [{lo}, {hi}]")
+        df[name] = values
 
     # Vectorized formula — no loop needed
     df["priority_score"] = (
@@ -178,7 +188,7 @@ def score_dataframe(df, validate=True):
         + df["impact"]
         + df["complaints"]
         + df["accessibility"]
-    ).round(4)
+    ).round(2)
 
     df["priority_tier"] = df["priority_score"].apply(assign_tier)
 
