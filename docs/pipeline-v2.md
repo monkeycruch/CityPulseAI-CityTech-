@@ -46,3 +46,11 @@ Feature version `deterministic-proxy-v2-pothole` recognizes Street Condition / P
 
 Reprocess the saved weekly CSV with the same provisional calibration into a new folder:
 `python run_pipeline.py --input-csv output/week_imad/citypulse_real_311_scored.csv --calibration output/baseline/calibration.json --output output/week_pothole`
+
+## Offline model comparison (experimental)
+
+Install optional ML dependencies with `python -m pip install --only-binary=:all: -r requirements-ml.txt`. If no compatible wheels exist for your Python, use a separate supported Python environment; do not alter the working pipeline environment by forcing source builds.
+
+`python compare_models.py --train output/baseline_31days/citypulse_real_311_scored.csv --evaluate output/week_calibrated/citypulse_real_311_scored.csv --output output/model_comparison`
+
+Three complaint normalizations (min-max, constant 1, citywide population-weighted ratio) are computed from October alone and frozen for the evaluation. The formula, class-weighted RF and XGBoost are compared using identical features and method-specific formula labels. Missing training classes are reported, not fabricated; a model with only one class is skipped. Metrics compare predictions to formula labels, not real repair urgency. Macro F1 uses classes supported by the evaluation data. The formula is the reference, not an independent classifier. Fairness outputs describe allocations, not proof of equity; class weights are not geographic constraints. The November week has already been explored; reserve a later untouched window for final evaluation. No model files are deployed and no DB writes occur. The existing pipeline and notebook remain unchanged. Outputs include metrics, fairness, confusion, predictions, class distributions and experiment metadata.
