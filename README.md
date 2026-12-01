@@ -1,6 +1,6 @@
 # CityPulse AI — Data, Equity Scoring & Dashboard
 
-> **Development branch: 311-v2.** This branch fixes scoring consistency and test-row alignment. Historical model/fairness figures below are prior prototype results, not revalidated V2 results. The model learns formula-generated labels; it does not establish actual repair urgency. Imad's backend thresholds are not changed.
+> **Development branch: 311-v2-imad-thresholds-v1.** This branch fixes scoring consistency and test-row alignment. Historical model/fairness figures below are prior prototype results, not revalidated V2 results. The model learns formula-generated labels; it does not establish actual repair urgency. Imad's backend thresholds are not changed.
 
 **CET4973 — Intro to Artificial Intelligence | Spring 2026**  
 **New York City College of Technology, CUNY**  
@@ -91,7 +91,18 @@ Priority Score = (Severity × Weather) + Impact + Complaints + Accessibility
 | Complaints | 0.0–2.0 | NYC 311 Open Data, normalized for underreporting rate |
 | Accessibility | 0.0–2.0 | ACS 2022 borough-level vulnerability estimates |
 
-**Priority Tiers (calibrated to real data distribution):**
+**Current shared tier cutoffs (matching Imad's backend):**
+
+| Tier | Score |
+|---|---|
+| Critical | ≥ 8.14 |
+| High | 7.42–8.13 |
+| Medium | 6.63–7.41 |
+| Low | Below 6.63 |
+
+These cutoffs were originally calibrated for manual reports; identical cutoffs do not establish equivalent urgency across sources. The numeric formula is unchanged.
+
+**Historical prototype tiers and counts (not current thresholds):**
 
 | Tier | Score | Response Time | Count in dataset |
 |---|---|---|---|
@@ -215,3 +226,7 @@ Run `python -m pip install pandas numpy` then `python -m unittest discover -s te
 ## Standalone Python pipeline (V2)
 
 See [the pipeline guide](docs/pipeline-v2.md) for installation, CSV/API execution, frozen calibration, test commands, and optional isolated Supabase staging. No live application database writes occur by default.
+
+### December 1, 2026 local validation
+
+The original V2 passed 9/9 local tests on Python 3.14.0. A November 1–7 API run retrieved 3,111 rows, retained 2,674, and reused the one-day calibration. Reclassifying those scores with the backend thresholds produced 2,206 Low, 383 Medium, 85 High and 0 Critical (maximum 7.80). These are user-reported local results, not a production validation. The updated tests and regenerated outputs must be verified separately. The baseline is provisional and missing Critical records do not justify forcing a category.

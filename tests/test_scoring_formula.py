@@ -11,9 +11,9 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(score_incident(5, 1.5, 3, 2, 2), 14.5)
 
     def test_boundaries(self):
-        for score, expected in [(3.99, "Low"), (4, "Medium"),
-                                (6.49, "Medium"), (6.5, "High"),
-                                (8.99, "High"), (9, "Critical")]:
+        for score, expected in [(6.62, "Low"), (6.63, "Medium"),
+                                (7.41, "Medium"), (7.42, "High"),
+                                (8.13, "High"), (8.14, "Critical")]:
             with self.subTest(score=score):
                 self.assertEqual(assign_tier(score), expected)
 
@@ -31,7 +31,7 @@ class ScoringTests(unittest.TestCase):
                            "accessibility": [0, 1]})
         result = score_dataframe(df)
         self.assertEqual(result["priority_score"].tolist(), [4, 9])
-        self.assertEqual(result["priority_tier"].tolist(), ["Medium", "Critical"])
+        self.assertEqual(result["priority_tier"].tolist(), ["Low", "Critical"])
         self.assertNotIn("priority_score", df.columns)
 
     def test_batch_invalid(self):

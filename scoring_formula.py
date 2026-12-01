@@ -31,15 +31,15 @@ FEATURE_RANGES = {
 #              max = 5.0*1.5 + 3 + 2 + 2  = 14.5
 SCORE_MIN = 1.0
 SCORE_MAX = 14.5
-SCORING_VERSION = "311-v2"  # historical 311 thresholds, shared by pipeline
+SCORING_VERSION = "311-v2-imad-thresholds-v1"  # backend-compatible tier cutoffs
 
 # ---------------------------------------------------------------------------
 # Tier thresholds
 # ---------------------------------------------------------------------------
 TIER_THRESHOLDS = {
-    "Critical": 9.0 ,   # repair within 24 hours
-    "High":      6.5,   # repair within 48 hours
-    "Medium":    4.0,   # schedule within 1-2 weeks
+    "Critical": 8.14,   # repair within 24 hours
+    "High":      7.42,   # repair within 48 hours
+    "Medium":    6.63,   # schedule within 1-2 weeks
     "Low":       0.0,   # routine queue
 }
 
@@ -114,10 +114,12 @@ def assign_tier(score):
     --------
     >>> assign_tier(11.5)
     'Critical'
-    >>> assign_tier(8.2)
+    >>> assign_tier(7.8)
     'High'
-    >>> assign_tier(5.0)
+    >>> assign_tier(7.0)
     'Medium'
+    >>> assign_tier(5.0)
+    'Low'
     >>> assign_tier(2.1)
     'Low'
     """

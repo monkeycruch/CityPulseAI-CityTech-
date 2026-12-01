@@ -31,3 +31,11 @@ There is no automated scheduler or durable cursor yet: use explicit overlapping 
 frozen calibration; re-fetch older windows to catch status changes. Never run concurrent writers
 for overlapping windows without deciding which snapshot is authoritative.
 No production schema or API contract is changed.
+
+## Shared threshold version
+
+The current scoring version is `311-v2-imad-thresholds-v1`: Medium ≥ 6.63, High ≥ 7.42, Critical ≥ 8.14. These match the inspected backend's fixed manual-report cutoffs. Numeric scores and feature calibration are unchanged; actual urgency still requires validation. Reprocess the existing weekly CSV without fetching the API again:
+
+`python run_pipeline.py --input-csv output/week_test/citypulse_real_311_scored.csv --calibration output/baseline/calibration.json --output output/week_imad`
+
+The new output preserves source_status and uses a separate directory to keep historical outputs. Its input_records count reflects the already-cleaned CSV, not the original API response. Compare scores, identifiers and calibration ID before staging. A one-day baseline is provisional; use a representative window for a future calibration version. Re-run the notebook separately if desired; changed labels or absent classes can affect model training.

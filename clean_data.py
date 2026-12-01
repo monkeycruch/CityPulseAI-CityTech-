@@ -9,6 +9,9 @@ def clean_311(raw):
                    "latitude", "longitude")) - set(raw.columns)
     if missing:
         raise ValueError(f"Missing source columns: {sorted(missing)}")
+    # A scored CSV uses source_status; preserve it when reprocessing.
+    if "status" not in raw.columns and "source_status" in raw.columns:
+        raw = raw.rename(columns={"source_status": "status"})
     df = raw.reindex(columns=FIELDS).copy()
     df["unique_key"] = df["unique_key"].astype("string").str.strip()
     df["borough"] = df["borough"].astype("string").str.strip().str.title()
@@ -16,7 +19,7 @@ def clean_311(raw):
     for col in ["latitude", "longitude"]:
         df[col] = pd.to_numeric(df[col], errors="coerce")
     for col in ["created_date", "closed_date"]:
-        df[col] = pd.to_datetime(df[col], errors="coerce")
+        df[col] = pd.to_datetime(df[col], format="mixed", errors="coerce")
     valid = (df["unique_key"].str.fullmatch(r"[0-9]+").fillna(False)
              & df["created_date"].notna() & df["borough"].isin(BOROUGHS)
              & df["complaint_type"].isin(TYPES)

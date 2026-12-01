@@ -24,6 +24,12 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(df.iloc[0].days_to_311_closure,2)
         self.assertTrue(pd.isna(df.iloc[1].days_to_311_closure))
 
+    def test_clean_reprocessed_csv(self):
+        original = clean_311(fixture())
+        reprocessed = clean_311(original)
+        pd.testing.assert_series_equal(original["source_status"], reprocessed["source_status"])
+        pd.testing.assert_series_equal(original["days_to_311_closure"], reprocessed["days_to_311_closure"])
+
     def test_stable_scores(self):
         clean = clean_311(fixture())
         cal = calibrate_complaints(clean)
