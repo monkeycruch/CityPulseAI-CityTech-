@@ -13,7 +13,7 @@ IMPACT = {"Manhattan": 2., "Brooklyn": 1.8, "Bronx": 1.6, "Queens": 1.5,
           "Staten Island": 1.2}
 ACCESS = {"Bronx": 1.3, "Brooklyn": 1.1, "Queens": 1., "Staten Island": 1.,
           "Manhattan": .9}
-FEATURE_VERSION = "deterministic-proxy-v1"
+FEATURE_VERSION = "deterministic-proxy-v2-pothole"
 
 def calibrate_complaints(df):
     """Freeze rates from a specified baseline window; not measured underreporting."""
@@ -34,6 +34,11 @@ def engineer_features(df, calibration):
         raise ValueError("Calibration must contain five borough scores in [0, 2]")
     df = df.copy()
     df["severity"] = df["complaint_type"].map(SEVERITY)
+    # NYC 311 files potholes under Street Condition / Pothole.
+    # Keep the existing complaint-type fallback for missing or other descriptors.
+    pothole = (df["complaint_type"].eq("Street Condition") &
+               df["descriptor"].astype("string").str.strip().str.casefold().eq("pothole")).fillna(False)
+    df.loc[pothole, "severity"] = SEVERITY["Pothole"]
     month = df["created_date"].dt.month
     df["weather"] = month.map({12: 1.4, 1: 1.4, 2: 1.4, 3: 1.2,
                                4: 1.2, 11: 1.2}).fillna(1.05)

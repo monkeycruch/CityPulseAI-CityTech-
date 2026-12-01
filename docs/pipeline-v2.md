@@ -39,3 +39,10 @@ The current scoring version is `311-v2-imad-thresholds-v1`: Medium ≥ 6.63, Hig
 `python run_pipeline.py --input-csv output/week_test/citypulse_real_311_scored.csv --calibration output/baseline/calibration.json --output output/week_imad`
 
 The new output preserves source_status and uses a separate directory to keep historical outputs. Its input_records count reflects the already-cleaned CSV, not the original API response. Compare scores, identifiers and calibration ID before staging. A one-day baseline is provisional; use a representative window for a future calibration version. Re-run the notebook separately if desired; changed labels or absent classes can affect model training.
+
+## Pothole descriptor correction
+
+Feature version `deterministic-proxy-v2-pothole` recognizes Street Condition / Pothole as severity 4 (rather than 3), with case-insensitive trimmed matching. Other descriptor severities, the complaint calibration, and the shared thresholds remain unchanged. This is a report-based proxy, not measured physical damage. In the user-reported November 1–7 sandbox simulation (2,674 valid rows), the change produced 27 Critical, 297 High, 291 Medium and 2,059 Low. All Critical labels remained in Staten Island; DIR relative to Manhattan became defined but disparity remains. The 0.80 minimum alone does not prove equity. These are simulation results, pending regression validation of the new implementation. The notebook and trained model are not updated by this change.
+
+Reprocess the saved weekly CSV with the same provisional calibration into a new folder:
+`python run_pipeline.py --input-csv output/week_imad/citypulse_real_311_scored.csv --calibration output/baseline/calibration.json --output output/week_pothole`

@@ -7,7 +7,7 @@ from datetime import date
 import pandas as pd
 from ingest_311 import fetch_311
 from clean_data import clean_311
-from feature_engineering import calibrate_complaints, engineer_features
+from feature_engineering import calibrate_complaints, engineer_features, FEATURE_VERSION
 from fairness import fairness_report
 from scoring_formula import SCORING_VERSION
 
@@ -32,7 +32,7 @@ def run(raw, output, calibration_file=None, window=None):
     (output / "calibration.json").write_text(json.dumps(meta, indent=2))
     summary = {"input_records": len(raw), "valid_records": len(clean),
                "removed_records": len(raw)-len(clean), "window": window,
-               "calibration_id": fingerprint, "scoring_version": SCORING_VERSION,
+               "calibration_id": fingerprint, "scoring_version": SCORING_VERSION, "feature_version": FEATURE_VERSION,
                "priority_counts": scored.priority_tier.value_counts().reindex(
                    ["Critical", "High", "Medium", "Low"], fill_value=0).to_dict()}
     (output / "summary.json").write_text(json.dumps(summary, indent=2))

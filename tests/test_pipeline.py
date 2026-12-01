@@ -38,6 +38,16 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(full.iloc[0].priority_score,one.iloc[0].priority_score)
         self.assertEqual(full.iloc[0].priority_tier,one.iloc[0].priority_tier)
 
+    def test_pothole_descriptor(self):
+        raw = pd.concat([fixture().iloc[[0]].assign(unique_key=str(i+10),
+                         complaint_type="Street Condition", descriptor=d)
+                         for i, d in enumerate(["Pothole", " pothole ", "Cave-in", None])],
+                        ignore_index=True)
+        clean = clean_311(raw)
+        scored = engineer_features(clean, {b: 0.5 for b in BOROUGHS})
+        self.assertEqual(scored.severity.tolist(), [4., 4., 3., 3.])
+        self.assertAlmostEqual(scored.iloc[0].priority_score - scored.iloc[2].priority_score, 1.4)
+
     def test_fairness_missing(self):
         df = engineer_features(clean_311(fixture()),calibrate_complaints(clean_311(fixture())))
         out = fairness_report(df[df.borough!="Manhattan"])
