@@ -211,3 +211,7 @@ For academic use only — CET4973 Spring 2026, New York City College of Technolo
 ## V2 validation and integration
 
 Run `python -m pip install pandas numpy` then `python -m unittest discover -s tests -v` from the repository root. The new notebook clears historical outputs and imports the shared scoring engine. Rerun it to regenerate CSVs and fairness results; retain source identifiers, dates and status. The `samples` branch stores historical CSVs separately. Do not import V2 data into the production database until the schema, upsert key, and threshold policy have been agreed with the backend owner. The 311 sample uses proxy features and is not a random sample. No production database writes are part of this branch.
+
+## Standalone Python pipeline (V2)
+
+See [the pipeline guide](docs/pipeline-v2.md) for installation, CSV/API execution, frozen calibration, test commands, and optional isolated Supabase staging. No live application database writes occur by default.
