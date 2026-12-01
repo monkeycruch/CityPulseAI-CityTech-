@@ -15,14 +15,23 @@ ACCESS = {"Bronx": 1.3, "Brooklyn": 1.1, "Queens": 1., "Staten Island": 1.,
           "Manhattan": .9}
 FEATURE_VERSION = "deterministic-proxy-v2-pothole"
 
-def calibrate_complaints(df):
-    """Freeze rates from a specified baseline window; not measured underreporting."""
+NORMALIZATIONS = ("minmax", "neutral", "citywide")
+
+def calibrate_complaints(df, method="minmax"):
+    """Freeze baseline complaint scores; weights are prototype assumptions."""
+    if method not in NORMALIZATIONS:
+        raise ValueError(f"Unknown complaint normalization: {method}")
     if df.empty:
         raise ValueError("Cannot calibrate from empty data")
     counts = df["borough"].value_counts()
     if any(counts.get(b, 0) == 0 for b in BOROUGHS):
         raise ValueError("Calibration requires records from all five boroughs")
     rates = {b: counts[b] / POP[b] * 10000 * WEIGHTS[b] for b in BOROUGHS}
+    if method == "neutral":
+        return {b: 1.0 for b in BOROUGHS}
+    if method == "citywide":
+        city_rate = sum(rates[b] * POP[b] for b in BOROUGHS) / sum(POP.values())
+        return {b: round(min(2.0, r / city_rate), 2) for b, r in rates.items()}
     lo, hi = min(rates.values()), max(rates.values())
     return {b: round(2 * (r-lo)/(hi-lo), 2) if hi > lo else 1.
             for b, r in rates.items()}

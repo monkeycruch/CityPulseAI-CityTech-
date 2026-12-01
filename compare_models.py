@@ -3,28 +3,24 @@ import argparse
 import json
 from pathlib import Path
 import pandas as pd
-from clean_data import clean_311, BOROUGHS
-from feature_engineering import POP, WEIGHTS, calibrate_complaints, engineer_features
+from clean_data import clean_311
+from feature_engineering import NORMALIZATIONS, calibrate_complaints, engineer_features
 from fairness import fairness_report
 from scoring_formula import SCORING_VERSION
 from feature_engineering import FEATURE_VERSION
 
 CLASSES = ["Low", "Medium", "High", "Critical"]
 FEATURES = ["severity", "weather", "impact", "complaints", "accessibility"]
-METHODS = ["minmax", "neutral", "citywide"]
+METHODS = NORMALIZATIONS
 SEED = 42
 
 def calibrations(train):
-    original = calibrate_complaints(train)
-    counts = train.borough.value_counts()
-    rates = {b: counts[b] / POP[b] * 10000 * WEIGHTS[b] for b in BOROUGHS}
-    city = sum(rates[b] * POP[b] for b in BOROUGHS) / sum(POP.values())
-    return {"minmax": original,
-            "neutral": {b: 1.0 for b in BOROUGHS},
-            "citywide": {b: round(min(2.0, rates[b] / city), 2) for b in BOROUGHS}}
+    return {method: calibrate_complaints(train, method) for method in METHODS}
 
 def read_input(path):
     raw = pd.read_csv(path, dtype={"unique_key": "string"})
+    if "weather_version" in raw.columns:
+        raise ValueError("Historical-weather model comparison is not supported yet; use pre-weather CSVs")
     df = clean_311(raw)
     if df.empty or len(df) != len(raw):
         raise ValueError(f"{path}: expected nonempty cleaned CSV with no removed rows")

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 import pandas as pd
 from clean_data import clean_311, BOROUGHS
-from feature_engineering import calibrate_complaints, engineer_features
+from feature_engineering import calibrate_complaints, engineer_features, POP, WEIGHTS
 from fairness import fairness_report
 from run_pipeline import run
 
@@ -52,6 +52,33 @@ class PipelineTests(unittest.TestCase):
         df = engineer_features(clean_311(fixture()),calibrate_complaints(clean_311(fixture())))
         out = fairness_report(df[df.borough!="Manhattan"])
         self.assertTrue(out.priority_dir.isna().all())
+
+    def test_citywide_calibration(self):
+        df = clean_311(fixture())
+        rates = {b: 10000 * WEIGHTS[b] / POP[b] for b in BOROUGHS}
+        city = sum(10000 * WEIGHTS[b] for b in BOROUGHS) / sum(POP.values())
+        expected = {b: round(min(2.0, rates[b] / city), 2) for b in BOROUGHS}
+        self.assertEqual(calibrate_complaints(df, "citywide"), expected)
+        self.assertEqual(calibrate_complaints(df), calibrate_complaints(df, "minmax"))
+        with self.assertRaises(ValueError):
+            calibrate_complaints(df, "unknown")
+
+    def test_frozen_normalization(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            first = run(fixture(), root / "first", normalization="citywide")
+            cal = root / "first" / "calibration.json"
+            second = run(fixture(), root / "second", cal)
+            self.assertEqual(first["calibration_id"], second["calibration_id"])
+            self.assertEqual(second["complaint_normalization"], "citywide")
+            with self.assertRaises(ValueError):
+                run(fixture(), root / "wrong", cal, normalization="minmax")
+            legacy = root / "legacy.json"
+            meta = json.loads(cal.read_text())
+            meta.pop("normalization")
+            meta["complaint_scores"] = calibrate_complaints(clean_311(fixture()))
+            legacy.write_text(json.dumps(meta))
+            self.assertEqual(run(fixture(), root / "legacy", legacy)["complaint_normalization"], "minmax")
 
     def test_export(self):
         with tempfile.TemporaryDirectory() as d:
