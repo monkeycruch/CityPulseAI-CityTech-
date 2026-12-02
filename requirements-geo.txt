@@ -1,0 +1,6 @@
+# Geospatial additions for the 2024 tract preparation, Python 3.11 on Windows.
+geopandas==1.2.0
+shapely==2.2.0
+pyproj==3.7.2
+pyogrio==0.13.0
+packaging==26.4
