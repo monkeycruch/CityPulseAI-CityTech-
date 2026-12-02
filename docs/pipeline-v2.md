@@ -1,5 +1,7 @@
 # Standalone 311 data pipeline
 
+For the frozen tract-accessibility candidate, start with the [current single-cohort validation protocol](cohort-validation.md). The approved validation window is December 6–13, 2026, end-exclusive, America/New_York. The development and recovery commands below describe earlier stages.
+
 Install with `python -m pip install -r requirements-pipeline.txt`.
 Run regression tests with `python -m unittest discover -s tests -v`.
 

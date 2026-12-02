@@ -1,5 +1,7 @@
 # CityPulse AI — Data, Equity Scoring & Dashboard
 
+**Current validation window:** December 6, 2026 at 00:00 through December 13, 2026 at 00:00, end-exclusive, America/New_York. The deterministic formula is the primary scoring engine. The November 15–22 proposal is historical. Use the offline cohort runner for new validation work. [Current protocol and implementation plan](docs/cohort-validation.md)
+
 > **Development branch: 311-v2-imad-thresholds-v1.** This branch fixes scoring consistency and test-row alignment. Historical model/fairness figures below are prior prototype results, not revalidated V2 results. The model learns formula-generated labels; it does not establish actual repair urgency. Imad's backend thresholds are not changed.
 
 **CET4973 — Intro to Artificial Intelligence | Spring 2026**  
