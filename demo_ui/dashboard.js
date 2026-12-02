@@ -75,21 +75,51 @@ function inspector(){
   return {body,panel:el("section","panel inspector",head("Incident inspector",null,icon("incidents")),body)};
 }
 function line(label,value){return el("div","lineItem",el("span","",label),el("b","",value));}
+function scoreTerm(label,value){
+  const bar=el("meter","termBar");
+  bar.max=7.5; // Largest additive term in the frozen formula (5 severity × 1.5 weather).
+  bar.value=value;
+  bar.setAttribute("aria-hidden","true"); // The adjacent text gives the label and points.
+  return el("div","",line(label,score(value)),bar);
+}
 function showRecord(r,body){
   body.replaceChildren(el("div","metaLine",el("span","mono","311 / "+r.unique_key),badge(r.priority_tier)),
     el("h3","",r.descriptor||r.complaint_type),el("div","subtle",r.borough+" · "+r.created_date.slice(0,10)));
+  const flags=el("div","reviewFlags",line("Hazard review",r.hazard_review_required?"Required":"No trigger"),
+    line("Emergency review",r.emergency_review_required?"Required":"No trigger"));
+  const ruleExplanation={urgent_review:"Descriptor matched the emergency-review rule.",
+    hazard_review:"Descriptor matched the hazard-only rule.",no_rule_match:"Descriptor did not match a review rule.",
+    descriptor_missing:"No descriptor was available for screening."};
+  flags.append(el("p","auditNote",ruleExplanation[r.hazard_review_level]??explain(r.hazard_review_level)));
+  if(r.hazard_review_reason)flags.append(line("Archived reason",r.hazard_review_reason));
+  body.append(flags);
   if(r.status==="excluded"){
-    body.append(el("p","desc","Numerical score and tier are unassigned."),line("Coordinate finding",explain(r.coordinate_finding)),
-      line("Exclusion reason",explain(r.exclusion_reason)),line("Hazard review",r.hazard_review_required?"Required":"No trigger"),
-      line("Emergency review",r.emergency_review_required?"Required":"No trigger"));return;
+    const findings={both_missing:"Both coordinate fields are missing.",see_axis_status:"At least one axis has an unusable value.",
+      outside_cleaning_bounds:"The coordinate pair falls outside the pipeline’s NYC bounds.",
+      no_NYC_tract:"The point did not match an NYC tract.",ambiguous_tract:"The point matched multiple tracts.",
+      source_tract_borough_disagreement:"The tract borough differs from the source borough.",consistent:"No coordinate inconsistency was flagged."};
+    const reasons={unusable_coordinate_pair:"Scoring requires two usable coordinates.",
+      outside_cleaning_bounds:"Scoring excludes points outside the NYC bounds.",
+      other_cleaning_filter:"Another cleaning filter excluded this report. The archive does not specify which one."};
+    body.append(el("p","desc","Numerical score and tier are unassigned."),el("p","smallLabel","COORDINATE AUDIT"));
+    for(const axis of ["latitude","longitude"]){
+      const label=axis==="latitude"?"Latitude":"Longitude",token=r[axis+"_token"];
+      body.append(line(label+" status",explain(r[axis+"_status"])),
+        line(label+" token",token==null?"Unavailable":token===""?'"" (empty)':JSON.stringify(token)));
+    }
+    body.append(line("Coordinate finding",findings[r.coordinate_finding]??explain(r.coordinate_finding)),
+      line("Exclusion reason",reasons[r.exclusion_reason]??explain(r.exclusion_reason)));return;
   }
   const unit=(label,value,t)=>el("div","",el("span","",label),el("strong","",score(value)),el("span","",t));
+  const change=r.priority_score-r.priority_score_original;
   body.append(el("div","comparison",unit("Original borough",r.priority_score_original,r.priority_tier_original),
     el("span","","→"),unit("Tract accessibility",r.priority_score,r.priority_tier)),
-    el("p","smallLabel","SCORE BREAKDOWN"),line("Severity × weather",r.severity.toFixed(2)+" × "+r.weather.toFixed(2)),
-    line("Weighted severity",(r.severity*r.weather).toFixed(2)),line("Geographic impact",score(r.impact)),
-    line("Complaint calibration",score(r.complaints)),line("Tract accessibility",score(r.accessibility)));
-  const uncertainty=el("details","",el("summary","","Demographics & review flags"));
+    line("Change from original",(change>0?"+":"")+score(change)+" points"),
+    el("p","smallLabel","CANDIDATE SCORE BREAKDOWN"),
+    scoreTerm("Severity × weather ("+score(r.severity)+" × "+score(r.weather)+")",r.severity*r.weather),
+    scoreTerm("Geographic impact",r.impact),scoreTerm("Complaint calibration",r.complaints),
+    scoreTerm("Tract accessibility",r.accessibility),line("Review trigger",explain(r.operational_review_reason)));
+  const uncertainty=el("details","",el("summary","","Demographics"));
   uncertainty.append(el("p","","Borough accessibility "+score(r.accessibility_original)+" → tract accessibility "+score(r.accessibility)+"."));
   for(const [label,key] of [["Age 65+","age65"],["Disability","disability"]]){
     const value=r[key+"_pct"],margin=r[key+"_pct_moe_derived"];
@@ -98,8 +128,7 @@ function showRecord(r,body){
       (r[key+"_moe_exceeds_estimate"]?" · Margin exceeds estimate":"")));
   }
   uncertainty.append(el("p","","Tract "+(r.GEOID??"unmatched")+" · "+(r.missing_estimate_fallback?"Neutral fallback":"Demographics available")+
-    (r.borough_mismatch?" · Source/tract borough disagreement":"")),el("p","","Review: "+explain(r.operational_review_reason)+
-    " · Emergency: "+(r.emergency_review_required?"required":"no trigger")));
+    (r.borough_mismatch?" · Source/tract borough disagreement":"")));
   body.append(uncertainty);
 }
 async function selectIncident(id,body,base,signal){
@@ -122,7 +151,16 @@ async function overview(root,m,base,signal){
   stage.append(canvas,controls);
   const mapPanel=el("section","panel",head("Incident map","2024 Census tracts · New York City",icon("map")),
     tools,stage,el("div","mapFoot",counter,el("span","","Select a point to inspect"),el("span","",fmt(m.workload.excluded)+" excluded from map")));
-  root.append(el("div","mapGrid",mapPanel,panel));
+  const layout=el("div","mapGrid",mapPanel,panel);
+  const expand=button("Expand map",()=>{
+    const expanded=layout.classList.toggle("expandedMap");
+    expand.textContent=expanded?"Restore map":"Expand map";
+    expand.setAttribute("aria-expanded",String(expanded));
+  });
+  stage.id="incident-map-stage";
+  expand.setAttribute("aria-controls",stage.id);expand.setAttribute("aria-expanded","false");
+  mapPanel.querySelector(".panelHead").append(expand);
+  root.append(layout);
   const tierTitle=button("View review queue →",()=>navTo("reviews"));
   const workload=m.workload;
   root.append(el("div","reviewSummary lower",
@@ -152,6 +190,44 @@ async function overview(root,m,base,signal){
   state.map=mapView(canvas,geometry,points,id=>selectIncident(id,body,base,signal));state.map.filter(tier);
   if(points.length)await selectIncident(points[0].id,body,base,signal);
 }
+function incidentFilters(apply){
+  const form=el("form","incidentFilters");
+  function field(label,name,input){
+    input.name=name;
+    form.append(el("label","",label,input));
+  }
+  const search=el("input");search.type="search";search.maxLength=160;
+  field("311 ID or descriptor","q",search);
+  function choices(label,name,options){
+    const select=el("select");
+    for(const [value,text] of options){
+      const option=el("option","",text);option.value=value;select.append(option);
+    }
+    field(label,name,select);
+  }
+  const all=[["","All"]];
+  choices("Source borough","borough",all.concat(["Bronx","Brooklyn","Manhattan","Queens","Staten Island"].map(x=>[x,x])));
+  choices("Priority","tier",all.concat([...tiers,"Unscored"].map(x=>[x,x])));
+  choices("Review trigger","trigger",all.concat([["high_or_critical","Priority only"],["hazard_flag","Hazard only"],
+    ["high_or_critical_and_hazard","Priority + hazard"],["no_trigger","No trigger"]]));
+  choices("Emergency review","emergency",all.concat([["true","Required"],["false","No trigger"]]));
+  for(const [label,name] of [["Minimum score","min_score"],["Maximum score","max_score"]]){
+    const input=el("input");input.type="number";input.min="1";input.max="14.5";input.step="0.01";field(label,name,input);
+  }
+  choices("Sort by","sort",[["score_desc","Score: highest first"],["score_asc","Score: lowest first"],
+    ["id_asc","311 ID: ascending"],["id_desc","311 ID: descending"]]);
+  const submit=el("button","chip","Apply");submit.type="submit";
+  form.append(submit,button("Clear",()=>{form.reset();form.requestSubmit();},"chip"));
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const {min_score:min,max_score:max}=form.elements;
+    if(min.value && max.value && min.valueAsNumber>max.valueAsNumber){
+      max.setCustomValidity("Enter a maximum at least as large as the minimum.");max.reportValidity();max.setCustomValidity("");return;
+    }
+    apply(new URLSearchParams([...new FormData(form)].filter(([,value])=>value!=="")));
+  });
+  return form;
+}
 async function listScreen(root,m,base,signal,kind){
   const w=m.workload;
   const intro=kind==="reviews"?fmt(w.scored_reviews)+" scored reviews · "+fmt(w.numerical_only)+" numerical only · "+
@@ -160,6 +236,10 @@ async function listScreen(root,m,base,signal,kind){
   const {panel,body}=inspector(),content=el("div"),controls=el("div","mapTools"),list=el("section","panel",head(screens[kind][1],intro),controls,content);
   root.append(el("div","listLayout",list,panel));
   let history=[null],page=0,hazard=false,generation=0;
+  let filters=new URLSearchParams();
+  if(kind==="incidents")controls.replaceWith(incidentFilters(selection=>{
+    filters=selection;page=0;history=[null];load().catch(reportError);
+  }));
   if(kind==="exclusions"){
     for(const [label,flag] of [["All excluded",false],["Hazard-flagged",true]]){
       const b=button(label,()=>{hazard=flag;page=0;history=[null];for(const other of controls.children)other.setAttribute("aria-pressed",other===b);load().catch(reportError);},"chip");
@@ -167,21 +247,65 @@ async function listScreen(root,m,base,signal,kind){
     }
   }
   async function load(){
-    const gen=++generation,query=new URLSearchParams({limit:"15"});if(history[page])query.set("cursor",history[page]);
+    const gen=++generation,query=new URLSearchParams(filters);query.set("limit","15");
+    if(history[page])query.set("cursor",history[page]);
     if(hazard)query.set("hazard","true");
     const result=await json(base+"/"+kind+"?"+query,signal);if(gen!==generation||signal.aborted)return;
-    const rows=result.items.map(r=>[button(r.unique_key,()=>selectIncident(r.unique_key,body,base,signal),"rowBtn"),
-      r.descriptor||r.complaint_type,r.borough,badge(r.priority_tier),kind==="exclusions"?
+    function highlight(btn){
+      content.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      btn.setAttribute("aria-current","true");
+    }
+    const rows=result.items.map(r=>[button(r.unique_key,event=>{
+      highlight(event.currentTarget);selectIncident(r.unique_key,body,base,signal);
+    },"rowBtn"),
+      r.descriptor||r.complaint_type,r.borough,badge(r.priority_tier),...(kind==="incidents"?[score(r.priority_score)]:[]),kind==="exclusions"?
       (r.hazard_review_required?(r.emergency_review_required?"Hazard + emergency":"Hazard review"):explain(r.coordinate_finding)):
-      explain(r.operational_review_reason??r.exclusion_reason)]);
+      r.status==="excluded"?(r.hazard_review_required?"Hazard flag":"No trigger"):explain(r.operational_review_reason)]);
     const prev=button("Previous",()=>{page--;load().catch(reportError);});
     const next=button("Next",()=>{history[++page]=result.next_cursor;load().catch(reportError);});
     prev.disabled=!page;next.disabled=!result.next_cursor;
-    content.replaceChildren(table(["311 ID","Descriptor","Borough","Tier",kind==="exclusions"?"Finding":"Review trigger"],rows),
+    content.replaceChildren(table(["311 ID","Descriptor","Borough","Tier",...(kind==="incidents"?["Score"]:[]),kind==="exclusions"?"Finding":"Review trigger"],rows),
       el("div","rowActions",fmt(result.total)+" reports · Page "+(page+1),el("div","",prev,next)));
-    if(rows.length){++state.selected;showRecord(result.items[0],body);}
+    ++state.selected;
+    if(rows.length){highlight(rows[0][0]);showRecord(result.items[0],body);}
+    else body.replaceChildren(el("p","desc","No matching incidents."));
   }
   await load();
+}
+function chartTrack(value,max,references=[]){
+  const ns="http://www.w3.org/2000/svg";
+  const track=document.createElementNS(ns,"svg");
+  track.setAttribute("aria-hidden","true");
+  function shape(tag,attributes){
+    const node=document.createElementNS(ns,tag);
+    for(const [key,v] of Object.entries(attributes))node.setAttribute(key,v);
+    track.append(node);
+  }
+  if(value!=null)shape("rect",{width:100*value/max+"%",y:"24%",height:"52%",rx:2});
+  for(const ref of references){
+    const x=100*ref/max+"%";
+    shape("line",{x1:x,x2:x,y1:0,y2:"100%",class:ref===0.8?"criterion":"reference"});
+  }
+  return track;
+}
+function allocationChart(items){
+  const max=Math.max(1,...items.map(r=>r.dir??0))*1.08;
+  const chart=el("div","metricChart dirChart");
+  for(const r of items){
+    chart.append(el("div","chartRow",el("b","",r.borough),chartTrack(r.dir,max,[0.8,1]),
+      el("span","",r.dir==null?"Unavailable · "+explain(r.dir_reason):r.dir.toFixed(6))));
+  }
+  return el("section","panel",head("Borough disparate impact ratio","Dashed line: 0.80 criterion · Solid line: 1.00 Manhattan reference"),chart);
+}
+function sensitivityChart(m){
+  const chart=el("div","metricChart sensitivityChart");
+  const primary={urgent_rate:m.workload.urgent_rate,urgent:m.workload.urgent,available:m.workload.scored};
+  for(const [label,s] of [["Lower margin",m.sensitivity.minus_margin],["Primary",primary],["Upper margin",m.sensitivity.plus_margin]]){
+    chart.append(el("div","chartRow",el("b","",label),chartTrack(s.urgent_rate,1),
+      el("span","",pct(s.urgent_rate)+" · "+fmt(s.urgent)+" / "+fmt(s.available))));
+  }
+  return el("section","panel lower",head("Demographic sensitivity",
+    "High or Critical share among available scored incidents. Lower and upper margins are exploratory scenarios, not confidence intervals."),chart);
 }
 async function render(){
   state.controller?.abort();state.map?.dispose();state.map=null;
@@ -196,7 +320,8 @@ async function render(){
     if(["reviews","exclusions","incidents"].includes(view)){await listScreen(root,m,base,signal,view);return;}
     if(view==="allocation"){
       const {items}=await json(base+"/allocation",signal);if(signal.aborted)return;
-      root.append(kpis(m.workload),el("section","panel",head("Urgent allocation","High + Critical share of scored reports · Manhattan reference"),
+      root.append(kpis(m.workload),allocationChart(items),sensitivityChart(m),
+        el("section","panel lower",head("Urgent allocation","High + Critical share of scored reports · Manhattan reference"),
         table(["Source borough","Urgent / scored","Urgent rate","DIR","Exact ratio","0.80 criterion","Review rate"],
           items.map(r=>[r.borough,fmt(r.urgent)+" / "+fmt(r.scored),pct(r.urgent_rate),r.dir?.toFixed(6)??"Unavailable",
             r.dir_fraction??"—",r.dir==null?explain(r.dir_reason):el("b",r.dir_status==="below_0.80"?"warning":"",

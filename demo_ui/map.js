@@ -7,8 +7,10 @@ const bbox = [-74.267,40.475,-73.698,40.923];
 
 export function mapView(canvas, geography, points, onSelect) {
   const ctx=canvas.getContext("2d");
+  // The archive supplies descending score order. Paint its first record last.
+  const paintOrder=points.slice().reverse();
   let zoom=1, dx=0, dy=0, tier="All", selected=null, drag=null, hits=[];
-  let width=0, height=0, scale=1;
+  let width=0, height=0, scale=1, radius=0;
   // A local equirectangular projection centered on NYC. Data remain WGS84.
   const cx=(bbox[0]+bbox[2])/2, cy=(bbox[1]+bbox[3])/2, aspect=Math.cos(cy*Math.PI/180);
   function project([lon,lat]) {
@@ -42,8 +44,8 @@ export function mapView(canvas, geography, points, onSelect) {
     for(const path of paths){ctx.fill(path,"evenodd");ctx.stroke(path);}
     ctx.restore();
     hits=[];
-    const radius=Math.min(4.5,1.7*Math.sqrt(zoom));
-    for(const p of points){
+    radius=Math.min(4.5,1.7*Math.sqrt(zoom));
+    for(const p of paintOrder){
       if(tier!=="All"&&p.properties.tier!==tier)continue;
       const [x,y]=project(p.geometry.coordinates);
       if(x<0||x>width||y<0||y>height)continue;
@@ -74,8 +76,13 @@ export function mapView(canvas, geography, points, onSelect) {
   canvas.onpointercancel=()=>{drag=null;};
   canvas.onpointerup=e=>{
     if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5){
-      const rect=canvas.getBoundingClientRect();let best=10,match=null;
-      for(const h of hits){const dist=Math.hypot(h.x-e.clientX+rect.left,h.y-e.clientY+rect.top);if(dist<best){best=dist;match=h;}}
+      const rect=canvas.getBoundingClientRect();
+      let best=e.pointerType==="touch"?22:10,match=null;
+      for(let i=hits.length-1;i>=0;i--){
+        const h=hits[i],dist=Math.hypot(h.x-e.clientX+rect.left,h.y-e.clientY+rect.top);
+        if(dist<=radius){match=h;break;}
+        if(dist<best){best=dist;match=h;}
+      }
       if(match)onSelect(match.id);
     }
     drag=null;

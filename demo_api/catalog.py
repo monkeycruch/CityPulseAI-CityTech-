@@ -37,7 +37,8 @@ def number(row, field):
 
 def incident(row, week, scored):
     item = {name: row.get(name) or None for name in (
-        "unique_key","created_date","complaint_type","descriptor","borough","hazard_review_reason",
+        "unique_key","created_date","complaint_type","descriptor","borough","hazard_review_reason","hazard_review_level",
+        "latitude_status","longitude_status",
         "exclusion_reason","coordinate_finding","match_status","tract_borough","GEOID","priority_tier",
         "priority_tier_original","operational_review_reason","calibration_id","facility_snapshot_id",
         "scoring_version","accessibility_version","weather_version","feature_version")}
@@ -47,7 +48,10 @@ def incident(row, week, scored):
     for key in (*FEATURES,"priority_score","priority_score_original","accessibility_original","age65_pct",
                 "age65_pct_moe_derived","disability_pct","disability_pct_moe_derived"):
         item[key] = number(row, key) if scored else None
-    item.update(cohort=week, status="scored" if scored else "excluded",
+    # Only the exclusion ledger carries the original coordinate audit tokens.
+    item.update(latitude_token=None if scored else row.get("latitude"),
+                longitude_token=None if scored else row.get("longitude"),
+                cohort=week, status="scored" if scored else "excluded",
                 coordinates=[number(row,"longitude"),number(row,"latitude")] if scored else None)
     return item
 

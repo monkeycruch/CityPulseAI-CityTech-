@@ -403,6 +403,9 @@ canvas {
   gap: 3px;
 }
 
+.mapGrid.expandedMap { grid-template-columns: minmax(0,1fr); }
+.expandedMap .mapStage { height: max(380px,72vh); }
+
 .mapControls button {
   width: 30px;
   height: 30px;
@@ -513,9 +516,12 @@ canvas {
 }
 
 .lineItem b {
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
+
+.auditNote { margin: 5px 0; font-size: 12px; color: var(--muted); }
 
 .inspectBody details {
   border-top: 1px solid var(--line);
@@ -523,6 +529,22 @@ canvas {
   padding-top: 9px;
   font-size: 11px;
 }
+
+.reviewFlags {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 5px;
+}
+
+.termBar {
+  display: block;
+  width: 100%;
+  height: 9px;
+  margin-bottom: 4px;
+}
+
+.termBar::-webkit-meter-bar { background: var(--paper); border: 0; }
+.termBar::-webkit-meter-optimum-value { background: var(--green); }
 
 .inspectBody summary {
   font-weight: 650;
@@ -598,6 +620,24 @@ td {
   padding: 0 18px 16px;
   line-height: 1.6;
   font-size: 13px;
+}
+
+.metricChart { padding: 0 18px 14px; }
+.chartRow {
+  display: grid;
+  grid-template-columns: 7em minmax(0,1fr) 12em;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chartRow svg { width: 100%; height: 28px; background: var(--paper); }
+.chartRow rect { fill: var(--green); }
+.chartRow line { stroke: var(--ink); stroke-width: 1.5; }
+.chartRow .criterion { stroke-dasharray: 3 2; }
+@media (max-width: 600px) {
+  .chartRow { grid-template-columns: 1fr auto; gap: 3px 8px; margin-bottom: 8px; }
+  .chartRow svg { grid-column: 1 / -1; grid-row: 2; height: 18px; }
 }
 
 .hash {
@@ -712,6 +752,10 @@ footer {
 }
 
 @media(max-width:650px) {
+  .mapControls button { width: 44px; height: 44px; }
+  .mapControls,.mapTools { gap: 6px; }
+  .mapTools button,.mapGrid .panelHead button,nav button,.cohortLabel select { min-height: 44px; }
+  .mapTools button { min-width: 44px; justify-content: center; }
   .rail {
     display: block;
   }
@@ -724,6 +768,7 @@ footer {
   nav {
     display: grid;
     grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 6px;
     margin-inline: -4px;
   }
   nav button {
@@ -797,3 +842,16 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+.incidentFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(125px,1fr));
+  gap: 8px;
+  align-items: end;
+  padding: 12px 16px;
+}
+.incidentFilters label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
+.incidentFilters input,.incidentFilters select {
+  width: 100%; min-width: 0; padding: 6px; border: 1px solid var(--line);
+  border-radius: 5px; color: var(--ink); background: white; font: inherit;
+}
+tbody tr:has(.rowBtn[aria-current]) { background: #eef3e8; box-shadow: inset 3px 0 var(--green); }

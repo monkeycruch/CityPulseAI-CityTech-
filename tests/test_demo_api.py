@@ -1,5 +1,6 @@
 """Synthetic helper checks and acceptance tests requiring the two approved local archives."""
 import asyncio
+import csv
 import hashlib
 import json
 import tempfile
@@ -22,7 +23,9 @@ class SyntheticDemoTests(unittest.TestCase):
 
     def test_unscored_fields_and_markup_are_data(self):
         descriptor = "<b>Fixture descriptor</b>"
-        row = incident(dict(unique_key="0005", descriptor=descriptor, latitude="invalid"),"week2",False)
+        row = incident(dict(unique_key="0005", descriptor=descriptor, latitude="  invalid  ",longitude="",
+                            latitude_status="nonnumeric",longitude_status="missing"),"week2",False)
+        self.assertEqual((row["latitude_token"],row["longitude_token"]),("  invalid  ",""))
         self.assertEqual(row["unique_key"],"0005")
         self.assertEqual(row["descriptor"],descriptor)
         for key in ("priority_score","priority_tier","accessibility","coordinates"):
@@ -112,6 +115,47 @@ class ArchivedDemoTests(unittest.TestCase):
         self.assertEqual(self.runner.run(self.client.post(path)).status_code,405)
         self.assertEqual(self.runner.run(self.client.get("/",headers={"Host":"external.invalid"})).status_code,400)
         self.assertIn("script-src 'self'",self.get("/").headers["content-security-policy"])
+
+    def test_incident_selection_and_sort(self):
+        path = "/api/v1/cohorts/combined/incidents"
+        def page(**params):
+            return self.runner.run(self.client.get(path,params=params))
+        first = page(limit=1).json()
+        row = first["items"][0]
+        for key,value in dict(q="a",borough="Queens",tier="Critical",trigger="hazard_flag",
+                              emergency=False,min_score=1,max_score=14.5,sort="score_asc",limit=2).items():
+            with self.subTest(key=key):
+                self.assertEqual(page(**dict({"limit":1,"cursor":first["next_cursor"]},**{key:value})).status_code,422)
+        filters = dict(q=row["descriptor"].swapcase(),borough=row["borough"].title(),tier=row["priority_tier"],
+                       trigger=row["operational_review_reason"],emergency=row["emergency_review_required"],
+                       min_score=row["priority_score"],max_score=row["priority_score"],sort="id_desc")
+        matches = page(**filters).json()["items"]
+        self.assertIn(row,matches)
+        ids = [r["unique_key"] for r in matches]
+        self.assertEqual(ids,sorted(ids,reverse=True))
+        self.assertEqual(page(q=row["unique_key"]).json()["items"],[row])
+        self.assertEqual(page(tier="Unscored",min_score=1).json()["total"],0)
+        self.assertEqual(page(tier="Unscored",trigger="hazard_flag").json()["total"],16)
+        self.assertEqual(page(min_score=9,max_score=8).status_code,422)
+        asc = page(sort="score_asc",limit=100).json()["items"]
+        self.assertEqual(asc,sorted(asc,key=lambda r:(r["priority_score"],r["unique_key"])))
+
+    def test_excluded_audit_matches_archived_fields(self):
+        for week in WEEKS:
+            path = ROOT/"output"/"validated_development_v1"/week/"excluded.csv"
+            with path.open(encoding="utf-8-sig",newline="") as stream:
+                archive = {r["unique_key"]:r for r in csv.DictReader(stream)}
+            rows = self.get(f"/api/v1/cohorts/{week}/exclusions?limit=1000").json()["items"]
+            self.assertEqual({r["unique_key"] for r in rows},set(archive))
+            for row in rows:
+                original = archive[row["unique_key"]]
+                for axis in ("latitude","longitude"):
+                    self.assertEqual(row[axis+"_token"],original[axis])
+                    self.assertEqual(row[axis+"_status"],original[axis+"_status"])
+                for field in ("coordinate_finding","exclusion_reason","hazard_review_reason","hazard_review_level"):
+                    self.assertEqual(row[field],original[field] or None)
+                for field in ("coordinates","priority_score","priority_tier"):
+                    self.assertIsNone(row[field])
 
     def test_snapshot_and_evaluation_pins(self):
         p = self.get("/api/v1/cohorts/combined/provenance").json()
