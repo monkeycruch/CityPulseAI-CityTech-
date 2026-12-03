@@ -2,8 +2,8 @@
 
 | Item | Current state |
 |---|---|
-| Accepted checkpoint | `feature/data-pipeline-v2` at `e8b4a816cf5292a24d9e7c5c16854144c9b5c7a0` (checkpoint six). Independent reviews of checkpoints four and five are complete. |
-| Active work | Phase 3B passed final local acceptance on the checkpoint six working tree. Checkpoint six remains the accepted Git revision. |
+| Accepted checkpoint | `feature/data-pipeline-v2` at `ab0b8040aaefead9e0f17a6e61b92259566beb35` (checkpoint seven). Independent reviews of checkpoints four and five are complete. |
+| Active work | Phase 4A readiness checks completed locally on accepted checkpoint `ab0b8040aaefead9e0f17a6e61b92259566beb35` with 82 passing regressions from Phase 3B. |
 | Verified checkpoint six baseline | Python 3.11.9. All 81 tests passed with zero skips, failures or errors. Desktop and mobile browser acceptance passed with zero external page requests. The 17 demo wheel pins verified and all 23 pre-demo package versions were preserved. |
 | Frozen engine | `acs2024-tract-relative-v1`; October citywide calibration, V3 severity, ERA5, hybrid facility baseline 1.5, fixed ACS references, equal weights, cap 2, flagged neutral fallback and existing tier thresholds. Preserve the numerical tier alongside the independent review flags. |
 | Development results | November weeks 1 and 2 only. Combined: 6,156 raw, 5,283 scored, 873 excluded, 1,340 scored reviews plus 16 excluded hazard reviews. Bronx DIR is 39591/49513, below 0.80. [Local demo and archive requirements](local-demo.md) |
@@ -15,7 +15,9 @@
 
 **Phase 3B final acceptance.** The repository regression runner passed 82 of 82 in one full run with `--full --expected 82`, with zero skips, failures or errors. Both `node tests/demo_browser.mjs` and its `--sample` run passed at 1440 × 1000 and 390 × 844 with zero external page requests or JavaScript exceptions. Six PNGs are under `output/demo_review/`. The November run checked repeat-click pagination against exact API IDs. The sample run checked all six views, its provenance digest, paginated API membership and combined review filters. Source-only startup evidence above applies to the same startup code. The frozen checkpoint verifier passed, including the reservation. November startup verified both summaries, their eight ledgers, the evaluation manifest and all seven artifacts, and the pinned TIGER archive. Tested API main/catalog/sample and sample JSON Git blob prefixes were `d286223`, `a41c11e`, `c96c7fb`, `d6108c8`. Dashboard JS/HTML and browser/API test prefixes were `0080247`, `e2ef3b8`, `8d54456`, `4afd033`.
 
-**Next decisions.** A Git checkpoint requires separate approval. Before any separately authorized December capture, verify live Socrata cursor compatibility on an appropriate unreserved source and obtain independent human review of provider availability, including delayed ERA5 coverage. RF and XGBoost remain deferred.
+**Phase 4A evidence.** The frozen Socrata cursor reconciled six records per pass in eight anonymous requests for the bounded September hour. Equal creation timestamps across a page boundary remain unverified. A disposable lock-only demo install passed wheel hash checks, `pip check`, synthetic startup and default-mode rejection of missing archives. [December readiness checklist and limits](phase1-validation.md#december-readiness-checklist)
+
+**Next decisions.** December acquisition remains pending window closure, separately authorized capture and independent review of observed coverage from both providers. A fresh pipeline and geospatial dependency install remains untested. RF and XGBoost remain deferred.
 
 **3A.5 verification.** The regression helper with `--file test_demo_api.py` passed all nine tests, including field comparisons for both November exclusion ledgers and exact map membership. Desktop/mobile `node tests/demo_browser.mjs` passed with zero external requests or JavaScript exceptions. Tested catalog, dashboard JS, CSS, API-test and browser-test blob prefixes were `b641206`, `abb880b`, `8fc017f`, `9117352` and `79b4475`.
 

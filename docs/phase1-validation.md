@@ -13,6 +13,15 @@ The accepted orchestration checkpoint is `b0cefe83c77e63326ffd9c1ec18633e220245c
 
 ERA5 reanalysis is delayed. Open-Meteo lists a daily update with a five-day delay for ERA5. Treat a five-to-seven-day planning allowance as an estimate. There is no time-based release of the provider gate. A scheduled update, HTTP 200, web-page modification date or elapsed delay alone cannot establish coverage of the reserved hours. [Open-Meteo historical weather documentation](https://open-meteo.com/en/docs/historical-weather-api)
 
+### December readiness checklist
+
+- [x] Verify that the frozen Socrata ordering and continuation predicate work on an unreserved historical hour. On September 15, 2026, 03:00–04:00 America/New_York, both counts and both ordered ID/time passes reconciled at six records. Eight anonymous requests succeeded, including four with the `unique_key::text >` continuation predicate. The probe saved no raw rows. Compatibility was verified for the tested hour. Whether equal creation timestamps crossed a page boundary remains unverified. Provider coverage and snapshot stability for December still need evidence.
+- [x] Reproduce the portable demo in a disposable Windows x64 CPython 3.11.9 environment. All 17 wheels from `requirements-demo.lock` installed with hash enforcement and passed `pip check`. An in-process startup smoke test served the synthetic cohort and confirmed that default startup fails with a missing November manifest. The project venv package inventory matched before and after. This check covers the portable demo. Fresh pipeline and geospatial installation remain untested.
+- [ ] Confirm the window has closed at December 13, 2026, 05:00 UTC and obtain separate authorization for reserved acquisition.
+- [ ] Obtain named, independent review of observed NYC 311 and ERA5 availability. Record the source reference, observation time, UTC coverage interval, evidence file hashes and independently supplied attestation digest. Use the contract below.
+- [ ] Confirm hourly ERA5 coverage for temperature, precipitation and snowfall at all five frozen borough points from December 5 at 05:00 UTC through December 13 at 05:00 UTC, end-exclusive. Include the preceding 24 hours. Use the five-to-seven-day delay only for planning.
+- [ ] After clearance, run the guarded capture, reconcile counts and ordered inventories, and verify the receipt and hashes before offline scoring. Preserve the frozen scoring files and November archives.
+
 ### Reviewer evidence contract
 
 Place a UTF-8 JSON attestation and its supporting local evidence documents together beneath `output/`. Obtain the attestation digest from a trusted reviewer record outside the capture directory. The reviewer must inspect the underlying provider evidence and its scope. The tool verifies the declaration and its supporting bytes. It cannot authenticate a person or determine the meaning of arbitrary evidence text.
