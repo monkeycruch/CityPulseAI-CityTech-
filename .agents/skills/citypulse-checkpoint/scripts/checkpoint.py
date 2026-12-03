@@ -3,7 +3,9 @@ import argparse
 import hashlib
 from pathlib import Path, PurePosixPath
 import re
+import struct
 import subprocess
+import zlib
 
 ROOT = Path(__file__).resolve().parents[4]
 BRANCH = "feature/data-pipeline-v2"
@@ -19,6 +21,20 @@ PRIVATE = re.compile(
 )
 MACHINE = re.compile(r"(?i)\b[a-z]:[\\/]|/(?:Users|home)/[^ /]+")
 EXCLUDED = {".venv", "__pycache__", "node_modules", ".pytest_cache", ".mypy_cache", "output"}
+APPROVED_PNGS = {
+    "docs/images/synthetic-exclusion.png": (
+        "abf446012df1f69a265182948b2d8cf26f536f39918d3dc7fe22f685a4bd0f98",
+        80442, 1440, 1000,
+    ),
+    "docs/images/synthetic-mobile.png": (
+        "6a1d02869717064e4502a878c77fe1fc3e9f45558ee4f9cc9a098a81474cc39b",
+        57467, 390, 1090,
+    ),
+    "docs/images/synthetic-overview.png": (
+        "30cd871c8d98afd2e96cc1d6fd9a8ed75f1ec3bc0aa39199a311c605fc219a72",
+        101645, 1440, 956,
+    ),
+}
 
 
 def git(*args):
@@ -40,11 +56,63 @@ def patch_id(*refs):
     return hashlib.sha256(patch).hexdigest()
 
 
+def inspect_png(path, data):
+    digest, size, width, height = APPROVED_PNGS[path]
+    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(f"PNG size or SHA-256 differs from the approved screenshot: {path}")
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError(f"Invalid PNG signature: {path}")
+
+    offset = 8
+    compressed = bytearray()
+    while True:
+        if len(data) - offset < 12:
+            raise ValueError(f"Truncated PNG chunk: {path}")
+        length, kind = struct.unpack_from(">I4s", data, offset)
+        start = offset + 8
+        end = start + length
+        if end + 4 > len(data):
+            raise ValueError(f"Invalid PNG chunk boundary: {path}")
+        (crc,) = struct.unpack_from(">I", data, end)
+        if zlib.crc32(data[offset + 4:end]) != crc:
+            raise ValueError(f"Invalid PNG chunk CRC: {path}")
+
+        payload = data[start:end]
+        if offset == 8:
+            expected_header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+            if kind != b"IHDR" or payload != expected_header:
+                raise ValueError(f"Invalid PNG RGB header or dimensions: {path}")
+        elif kind == b"IDAT":
+            compressed.extend(payload)
+        elif kind == b"IEND":
+            if length or end + 4 != len(data):
+                raise ValueError(f"Invalid PNG end or trailing bytes: {path}")
+            break
+        else:
+            raise ValueError(f"Unexpected PNG chunk or metadata: {path}")
+        offset = end + 4
+
+    # Each non-interlaced RGB row has one filter byte followed by three bytes per pixel.
+    stride = 1 + 3 * width
+    expected_size = height * stride
+    decoder = zlib.decompressobj()
+    try:
+        pixels = decoder.decompress(compressed, expected_size + 1)
+    except zlib.error as exc:
+        raise ValueError(f"Invalid PNG compressed pixel data: {path}") from exc
+    if (len(pixels) != expected_size or not decoder.eof or decoder.unused_data
+            or decoder.unconsumed_tail or any(value > 4 for value in pixels[::stride])):
+        raise ValueError(f"Invalid PNG pixel size, stream or row filter: {path}")
+
+
 def inspect_blob(path, data):
     parts = PurePosixPath(path.lower()).parts
     if (EXCLUDED.intersection(parts) or parts[-1].endswith((".log", ".pyc")) or
             (parts[-1].startswith(".env") and parts[-1] != ".env.example")):
         raise ValueError(f"Generated or sensitive path: {path}")
+    if path in APPROVED_PNGS:
+        inspect_png(path, data)
+        return
     if b"\0" in data:
         raise ValueError(f"Binary content: {path}")
     try:

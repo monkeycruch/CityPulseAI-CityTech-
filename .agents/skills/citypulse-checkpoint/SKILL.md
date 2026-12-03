@@ -18,3 +18,9 @@ $guard = '.agents/skills/citypulse-checkpoint/scripts/checkpoint.py'
 4. With commit approval, rerun the staged command with `--fingerprint $sha` immediately before the authorized commit. Stop on drift. Reuse valid test evidence when only index or commit metadata changed.
 5. Run `& $python -B $guard committed --parent $parent --commit $commit --fingerprint $sha` with the full new commit ID. This checks the single parent, clean tree, local origin push URL and identical patch. The helper performs local reads only.
 6. Only with explicit push approval, recheck the committed guard and push the verified SHA to `refs/heads/feature/data-pipeline-v2` on origin using a normal non-forced push, with mirror, automatic tags and recursive submodule pushes disabled. Verify status and branch agreement; report SHA, files, checks, limitations and push outcome. Leave independent GitHub review pending until it occurs.
+
+### Restricted screenshot exception
+
+The staged guard reads screenshot bytes from Git's index. It allows only the three synthetic screenshots listed in `APPROVED_PNGS` in [checkpoint.py](scripts/checkpoint.py). Each exact repository-relative path is pinned to a SHA-256, byte count and dimensions. The guard validates the PNG signature, chunk boundaries and CRCs. It accepts an 8-bit, non-interlaced RGB header, contiguous pixel-data chunks and a final end chunk. Bounded decompression verifies the complete pixel stream, exact scanline size and valid row filters. Ancillary chunks, including text and EXIF metadata, and trailing bytes cause rejection. All other binaries remain subject to the existing rejection rules.
+
+Any change to an approved screenshot's bytes or path requires separate review of the replacement and explicit approval to update its pins. Run the focused tests with the [regression runner](../citypulse-testing/scripts/regressions.py) and `--file test_checkpoint_png.py`.
