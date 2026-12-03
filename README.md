@@ -2,6 +2,8 @@
 
 CityPulse AI is a City Tech research prototype for reviewing New York City road and sidewalk reports. A deterministic scoring engine combines reported severity, weather, nearby facilities, complaint history and neighborhood accessibility. A read-only dashboard shows how each score was assembled and surfaces independent hazard and emergency flags.
 
+**[Open the live synthetic dashboard](https://citypulse-ai-demo.onrender.com/)**
+
 [Portfolio case study](docs/portfolio.md) · [Architecture](docs/architecture.md) · [Local setup](docs/local-demo.md) · [Render deployment guide](docs/public-demo-render.md)
 
 **November development results.** Across November 1–14, 2026, the pipeline scored 5,283 of 6,156 NYC 311 reports. It retained all 873 exclusions with reasons and unassigned numerical scores. Sixteen excluded reports still triggered hazard review. These counts describe the review workload under the frozen methodology. Actual repair urgency and outcomes require separate evidence.
@@ -32,7 +34,7 @@ For the real November development results, use the default command below with th
 
 Open [the local dashboard](http://127.0.0.1:8765/). Press Ctrl+C to stop the server.
 
-The [Render runbook](docs/public-demo-render.md) describes how to publish the synthetic demo after approval.
+The [Render runbook](docs/public-demo-render.md) records the deployed revision and verification steps for future releases.
 
 ## Developer entry points
 

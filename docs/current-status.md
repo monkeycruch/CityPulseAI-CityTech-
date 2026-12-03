@@ -2,8 +2,8 @@
 
 | Item | Current state |
 |---|---|
-| Accepted checkpoint | Checkpoint nine on `feature/data-pipeline-v2` at `8183f948870817dbbf58768ceb6c214a6ec82b88`. Independent reviews of checkpoints four and five are complete. |
-| Active work | Checkpoint ten covers the Phase 5C documentation and portfolio. The approved guard exception for the three synthetic PNGs is implemented and awaits final checkpoint review. |
+| Accepted checkpoint | Checkpoint ten on `feature/data-pipeline-v2` at `a1e08eddbae7d23ab23f5aa641be3190a12e710a`. Independent source and visual screenshot review is complete. |
+| Deployed revision | Checkpoint nine at `8183f948870817dbbf58768ceb6c214a6ec82b88`, built and deployed on Render on December 2, 2026. [Live synthetic demo](https://citypulse-ai-demo.onrender.com/) |
 | Verified checkpoint six baseline | Python 3.11.9. All 81 tests passed with zero skips, failures or errors. Desktop and mobile browser acceptance passed with zero external page requests. The 17 demo wheel pins verified and all 23 pre-demo package versions were preserved. |
 | Frozen engine | `acs2024-tract-relative-v1`; October citywide calibration, V3 severity, ERA5, hybrid facility baseline 1.5, fixed ACS references, equal weights, cap 2, flagged neutral fallback and existing tier thresholds. Preserve the numerical tier alongside the independent review flags. |
 | Development results | November weeks 1 and 2 only. Combined: 6,156 raw, 5,283 scored, 873 excluded, 1,340 scored reviews plus 16 excluded hazard reviews. Bronx DIR is 39591/49513, below 0.80. [Local demo and archive requirements](local-demo.md) |
@@ -21,15 +21,15 @@
 
 **Phase 5B acceptance and operator runtime evidence.** Phase 5B was accepted on December 2, 2026. The operator confirmed that Render built and deployed the Docker image and that Auto-Deploy remains disabled. The operator verified six public endpoints. Three returned HTTP 200 and the three historical cohort endpoints returned HTTP 404. All six returned `X-CityPulse-Data-Kind: synthetic`. The sample provenance fingerprint matched the approved dataset. [Public synthetic demo](https://citypulse-ai-demo.onrender.com/)
 
-**Independent GitHub source review.** The GitHub check confirmed the checkpoint nine feature-branch head. The deployment and endpoint results above are operator-supplied runtime evidence. Independent review of the checkpoint nine source diff remains pending.
+**Independent checkpoint ten review.** The reviewer accepted the PNG screenshots and checkpoint guard implementation after reviewing the source and visually inspecting the captures. The deployment and endpoint results above are operator-supplied runtime evidence for checkpoint nine.
 
-**Phase 5C documentation and portfolio.** GitHub confirmed `feature/data-pipeline-v2` at `8183f948870817dbbf58768ceb6c214a6ec82b88` and `main` at `a07938724cefbfff01a471c11aa91dea9a99d2fe`, matching local HEAD and local `origin/main`, respectively. Neither head contains a later Phase 5C documentation commit. The [portfolio gallery](portfolio.md#dashboard-gallery) shows three captures from the public ASGI app bound to loopback with only the verified synthetic catalog. The local HTTP checks passed for health, synthetic-only cohort access, all three November route rejections, and host validation. Desktop and mobile browser acceptance reported zero external page requests and zero JavaScript exceptions. The separate profile README draft is in the ignored `output/phase5c-profile/` directory. Approval to stage or publish the CityPulse edits or publish the personal profile remains pending.
+**Phase 5C documentation and portfolio.** Checkpoint ten was pushed to `origin/feature/data-pipeline-v2` and the remote SHA was verified. The [portfolio gallery](portfolio.md#dashboard-gallery) shows three captures from the public ASGI app bound to loopback with only the verified synthetic catalog. The local HTTP checks passed for health, synthetic-only cohort access, all three November route rejections, and host validation. Desktop and mobile browser acceptance reported zero external page requests and zero JavaScript exceptions. The separate profile README draft is in the ignored `output/phase5c-profile/` directory.
 
 **Next decisions.** December acquisition remains pending window closure, separately authorized capture and independent review of observed coverage from both providers. A fresh pipeline and geospatial dependency install remains untested. RF and XGBoost remain deferred.
 
-**Phase 5C focused checks.** Seven public demo tests and three synthetic catalog tests passed. Relative Markdown links, heading anchors and all three PNG dimensions verified. The documentation diff is unstaged.
+**Phase 5C focused checks.** Seven public demo tests and three synthetic catalog tests passed. Relative Markdown links, heading anchors and all three PNG dimensions verified.
 
-**Checkpoint ten PNG guard.** All 10 focused tests passed with zero skips, failures or errors using the regression runner with `--file test_checkpoint_png.py`. The tests cover the approved captures, malformed inputs and a simulated staged blob read. The HEAD guard and frozen checkpoint verifier passed. The actual Git index is empty.
+**Checkpoint ten PNG guard.** All 10 focused tests passed with zero skips, failures or errors using the regression runner with `--file test_checkpoint_png.py`. The tests cover the approved captures, malformed inputs and a simulated staged blob read. The guard also verified all three PNGs in the actual staged index before commit, and the committed patch fingerprint and frozen checkpoint checks passed.
 
 **3A.5 verification.** The regression helper with `--file test_demo_api.py` passed all nine tests, including field comparisons for both November exclusion ledgers and exact map membership. Desktop/mobile `node tests/demo_browser.mjs` passed with zero external requests or JavaScript exceptions. Tested catalog, dashboard JS, CSS, API-test and browser-test blob prefixes were `b641206`, `abb880b`, `8fc017f`, `9117352` and `79b4475`.
 

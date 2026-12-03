@@ -2,7 +2,9 @@
 
 The public Docker entry point serves five fictional reports and schematic geography from a SHA-256-verified bundle. The [Dockerfile](../Dockerfile) and [build context allowlist](../.dockerignore) define the image inputs. The service needs no database, credentials, persistent disk, or live data provider. Use the [local demo guide](local-demo.md) to review the November archives.
 
-The source-only public app passed local desktop and mobile checks. The Docker image build, container smoke test and Render deployment checks are pending. Record the approved Git SHA and complete the image checks below before publishing. Creating a service with its first deploy, manually deploying a revision, and rolling back each initiate a Render deploy.
+On December 2, 2026, Render successfully built and deployed checkpoint nine, `8183f948870817dbbf58768ceb6c214a6ec82b88`. The operator verified the synthetic-only public endpoints and sample provenance. Auto-Deploy remains off. [Live synthetic demo](https://citypulse-ai-demo.onrender.com/) · [Deployment evidence](current-status.md)
+
+The source-only public app passed local desktop and mobile checks. The separate local Docker image build and non-root container smoke test remain outstanding. Creating a service with its first deploy, manually deploying a revision, and rolling back each initiate a Render deploy.
 
 ## Verify the image locally
 

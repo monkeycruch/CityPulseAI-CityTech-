@@ -2,6 +2,8 @@
 
 **City Tech team research prototype** · Python, FastAPI, JavaScript, and Docker
 
+**[Open the live synthetic dashboard](https://citypulse-ai-demo.onrender.com/)**
+
 When a 311 complaint lacks coordinates or enough information to calculate a score, a potential hazard can still merit review. CityPulse AI keeps two decisions visible in the dashboard. Eligible reports receive numerical priorities, while independent hazard and emergency flags remain available even when a report has no score.
 
 ## What to explore
