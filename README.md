@@ -26,6 +26,8 @@ For the real November development results, use the default command below with th
 
 Open [the local dashboard](http://127.0.0.1:8765/). Press Ctrl+C to stop the server.
 
+See the [Render synthetic demo runbook](docs/public-demo-render.md) for the public Docker configuration and rollback procedure.
+
 ## Developer entry points
 
 | Area | Where to start |
