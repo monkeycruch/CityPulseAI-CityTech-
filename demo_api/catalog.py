@@ -5,8 +5,6 @@ import json
 from io import BytesIO, StringIO
 from pathlib import Path
 
-import geopandas as gpd
-
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "8dd22a58765e4f1d6cacd7457553bcd03dc8924177a602017fe92d491b080f4a"
 TIGER = "80010cc0b3e1ef6d8c27072ec7f679f328d0e1d82b3b96cb744e8811df8221c7"
@@ -69,6 +67,8 @@ def dir_reason(row):
 
 
 def basemap(data):
+    import geopandas as gpd
+
     tracts = gpd.read_file(BytesIO(data), columns=["COUNTYFP","ALAND"])
     tracts = tracts.loc[tracts.COUNTYFP.isin(COUNTIES) & tracts.ALAND.gt(0)].to_crs(4326)
     tracts["geometry"] = tracts.geometry.simplify(0.00018,preserve_topology=True)

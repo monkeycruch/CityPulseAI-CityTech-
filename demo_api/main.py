@@ -1,4 +1,5 @@
 """Run from the sandbox root with .venv/Scripts/python.exe -m demo_api.main."""
+import argparse
 import hashlib
 import hmac
 import json
@@ -7,14 +8,20 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Path, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .catalog import Catalog, PERIODS, ROOT, dir_reason
 
-Cohort = Literal["week1","week2","combined"]
+def active_cohort(cohort: Literal["week1","week2","combined","sample"], request: Request):
+    if cohort not in request.app.state.catalog.rows:
+        raise HTTPException(404, "Cohort unavailable in this demo mode")
+    return cohort
+
+
+Cohort = Annotated[str, Depends(active_cohort)]
 Kind = Literal["incidents","reviews","exclusions","map"]
 Id = Annotated[str, Path(pattern=r"^[0-9]{1,32}$")]
 UI = ROOT/"demo_ui"
@@ -51,7 +58,11 @@ class Filters(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app):
-    app.state.catalog = Catalog(ROOT/"output")
+    if getattr(app.state, "sample", False):
+        from .sample import SampleCatalog
+        app.state.catalog = SampleCatalog()
+    else:
+        app.state.catalog = Catalog(ROOT/"output")
     app.state.cursor_key = secrets.token_bytes(32)
     yield
 
@@ -64,6 +75,7 @@ app.add_middleware(TrustedHostMiddleware,allowed_hosts=["127.0.0.1","localhost"]
 @app.middleware("http")
 async def local_content(request, call_next):
     response = await call_next(request)
+    response.headers["X-CityPulse-Data-Kind"] = "synthetic" if getattr(request.app.state, "sample", False) else "november_archive"
     response.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; style-src 'self'; "
         "connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -81,8 +93,10 @@ def asset(asset: Literal["dashboard.css","dashboard.js","map.js","mark.svg"]):
 
 
 @app.get("/api/v1/cohorts")
-def cohorts():
-    return {"cohorts":list(PERIODS),"context":"Historical November 2026 development data"}
+def cohorts(request: Request):
+    if getattr(request.app.state, "sample", False):
+        return {"cohorts":["sample"],"data_kind":"synthetic","context":"Synthetic demonstration data"}
+    return {"cohorts":list(PERIODS),"data_kind":"november_archive","context":"Historical November 2026 development data"}
 
 
 @app.get("/api/v1/geography")
@@ -92,18 +106,20 @@ def geography(request: Request):
 
 @app.get("/api/v1/cohorts/{cohort}/metrics")
 def metrics(cohort: Cohort, request: Request):
-    return JSONResponse(request.app.state.catalog.metrics[PERIODS[cohort]])
+    return JSONResponse(request.app.state.catalog.metrics[PERIODS.get(cohort,cohort)])
 
 
 @app.get("/api/v1/cohorts/{cohort}/allocation")
 def allocation(cohort: Cohort, request: Request):
-    rows = request.app.state.catalog.metrics[PERIODS[cohort]]["allocation"]
+    rows = request.app.state.catalog.metrics[PERIODS.get(cohort,cohort)]["allocation"]
     return {"items":[dict(row,dir_reason=dir_reason(row)) for row in rows]}
 
 
 @app.get("/api/v1/cohorts/{cohort}/provenance")
 def provenance(cohort: Cohort, request: Request):
     catalog = request.app.state.catalog
+    if cohort == "sample":
+        return catalog.common
     runs = catalog.provenance if cohort=="combined" else {cohort:catalog.provenance[cohort]}
     return dict(catalog.common,runs=runs)
 
@@ -161,7 +177,7 @@ def listing(cohort: Cohort, kind: Kind, request: Request, filters: Annotated[Fil
     end = offset+len(page)
     result = dict(total=len(rows),next_cursor=token(secret,context,end) if end<len(rows) else None)
     if kind=="map":
-        result.update(type="FeatureCollection",omitted_unlocated=catalog.metrics[PERIODS[cohort]]["workload"]["excluded"],
+        result.update(type="FeatureCollection",omitted_unlocated=catalog.metrics[PERIODS.get(cohort,cohort)]["workload"]["excluded"],
                       features=[{"type":"Feature","id":r["unique_key"],"geometry":{"type":"Point","coordinates":r["coordinates"]},
                                  "properties":{"tier":r["priority_tier"],"fallback":r["missing_estimate_fallback"],
                                                "borough_mismatch":r["borough_mismatch"]}} for r in page])
@@ -170,4 +186,7 @@ def listing(cohort: Cohort, kind: Kind, request: Request, filters: Annotated[Fil
 
 
 if __name__=="__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--sample", action="store_true", help="Serve only the bundled synthetic demonstration")
+    app.state.sample = parser.parse_args().sample
     uvicorn.run(app,host="127.0.0.1",port=8765)

@@ -1,4 +1,4 @@
-// Archived-data browser acceptance and screenshots. Uses installed Chrome or Edge and Node 22+.
+// Run against the verified November server, or pass --sample for the synthetic server.
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {existsSync} from "node:fs";
@@ -10,6 +10,7 @@ const localURL=new URL("http://127.0.0.1:8765");
 if(process.env.CITYPULSE_TEST_PORT)localURL.port=process.env.CITYPULSE_TEST_PORT;
 const base=localURL.origin;
 const output=path.resolve("output","demo_review");
+const sample=process.argv.includes("--sample");
 await mkdir(output,{recursive:true});
 const browser=[
   path.join(process.env.ProgramFiles||"", "Google","Chrome","Application","chrome.exe"),
@@ -101,6 +102,46 @@ try{
   await call("Page.enable");await call("Runtime.enable");await call("Fetch.enable",{patterns:[{urlPattern:"*"}]});
   await size(1440,1000);await call("Page.navigate",{url:base});
   await until("document.querySelector('.comparison')");
+  if(sample){
+    const read=async route=>{
+      const response=await fetch(base+"/api/v1/"+route,{redirect:"error"});
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get("x-citypulse-data-kind"),"synthetic");
+      return response.json();
+    };
+    assert.deepEqual((await read("cohorts")).cohorts,["sample"]);
+    const provenance=await read("cohorts/sample/provenance");
+    assert.equal(provenance.data_kind,"synthetic");
+    const ids=[];
+    let cursor=null;
+    do{
+      const page=await read("cohorts/sample/incidents?limit=2"+(cursor?"&cursor="+encodeURIComponent(cursor):""));
+      ids.push(...page.items.map(r=>r.unique_key));cursor=page.next_cursor;
+    }while(cursor && ids.length<=5);
+    assert.equal(cursor,null);
+    assert.deepEqual(ids.sort(),["0001","0002","0003","0004","0005"]);
+    for(const [label,width,height] of [["desktop",1440,1000],["mobile",390,844]]){
+      await size(width,height);
+      for(const [view,ready] of [["overview",".comparison"],["incidents",".rowActions"],["reviews",".rowActions"],
+        ["exclusions",".rowActions"],["allocation",".dirChart"],["provenance","code.hash"]]){
+        await nav(view);await until("document.querySelector("+JSON.stringify(ready)+")");
+        assert.equal(await js("document.querySelector('.archiveTag').innerText"),"Synthetic demonstration data");
+        assert.equal(await js("document.querySelector('#cohort').value"),"sample");
+        assert(await js("document.documentElement.scrollWidth<=innerWidth"));
+        if(view==="overview"){
+          assert.deepEqual(await js("Array.from(document.querySelectorAll('.kpi strong'),e=>e.textContent)"),["5","4","1","4"]);
+          await screenshot("sample-"+label);
+        }else if(view==="reviews"){
+          await js("(()=>{const f=document.querySelector('.incidentFilters');f.elements.trigger.value='hazard_flag';f.elements.emergency.value='false';f.requestSubmit()})()");
+          await until("document.querySelector('.rowActions')?.textContent.includes('1 reports · Page 1')");
+          assert.deepEqual(await js("Array.from(document.querySelectorAll('.rowBtn'),b=>b.textContent)"),["0003"]);
+          assert(await js("Array.from(document.querySelectorAll('.rowActions button')).every(b=>b.disabled)"));
+        }else if(view==="provenance"){
+          assert.equal(await js("document.querySelector('code.hash').textContent"),provenance.sample_sha256);
+        }
+      }
+    }
+  }else{
   assert.deepEqual(await js("Array.from(document.querySelectorAll('.kpi strong'),e=>e.textContent)"),["6,156","5,283","873","1,356"]);
   assert(await js("document.querySelector('.mapStage').getBoundingClientRect().top<innerHeight*.65"));
   assert(await js("Array.from(document.querySelectorAll('.panelHead svg')).every(s=>s.getBoundingClientRect().width<28)"));
@@ -144,12 +185,29 @@ try{
   await cohort("week2");await until("document.querySelector('.comparison')&&document.querySelector('.kpi strong').textContent==='3,045'");
   await cohort("combined");await until("document.querySelector('.comparison')");
   await nav("reviews");await until("document.querySelector('.rowActions')?.textContent.includes('1,340')");
-  await js("Array.from(document.querySelectorAll('.rowActions button')).find(b=>b.textContent==='Next').click()");
+  const reviewsURL=base+"/api/v1/cohorts/combined/reviews?limit=15";
+  const reviewPage=async suffix=>(await fetch(reviewsURL+suffix,{redirect:"error"})).json();
+  const firstPage=await reviewPage("");
+  const secondPage=await reviewPage("&cursor="+encodeURIComponent(firstPage.next_cursor));
+  const visibleIds=()=>js("Array.from(document.querySelectorAll('.rowBtn'),b=>b.textContent)");
+  const twice=label=>js("(()=>{const b=Array.from(document.querySelectorAll('.rowActions button')).find(b=>b.textContent==="+
+    JSON.stringify(label)+");b.click();b.click()})()");
+  await twice("Next");
   await until("document.querySelector('.rowActions').textContent.includes('Page 2')");
+  assert.deepEqual(await visibleIds(),secondPage.items.map(r=>r.unique_key));
   await screenshot("review-queue");
+  await twice("Previous");
+  await until("document.querySelector('.rowActions').textContent.includes('Page 1')");
+  assert.deepEqual(await visibleIds(),firstPage.items.map(r=>r.unique_key));
+  await twice("Next");
+  await until("document.querySelector('.rowActions').textContent.includes('Page 2')");
+  await filter({trigger:"hazard_flag",emergency:"true"});
+  const filtered=await reviewPage("&trigger=hazard_flag&emergency=true");
+  await until("document.querySelector('.rowActions')?.textContent.includes('"+filtered.total.toLocaleString("en-US")+" reports · Page 1')");
+  assert.deepEqual(await visibleIds(),filtered.items.map(r=>r.unique_key));
   await nav("exclusions");await until("document.querySelector('.rowActions')");
   await js("Array.from(document.querySelectorAll('.chip')).find(b=>b.textContent==='Hazard-flagged').click()");
-  await until("document.querySelector('.rowActions').textContent.includes('16 reports')");
+  await until("document.querySelector('.rowActions')?.textContent.includes('16 reports')");
   assert((await js("document.querySelector('.inspectBody').textContent")).includes("unassigned"));
   await verifyInspector();
   await nav("allocation");await until("document.querySelector('tbody')?.textContent.includes('39591/49513')");
@@ -192,16 +250,17 @@ try{
   await until("document.querySelectorAll('.rowBtn').length===1");
   assert.equal(await js("document.querySelector('.rowBtn[aria-current]').textContent"),selected);
   await filter({tier:"Unscored",trigger:"hazard_flag",sort:"id_asc"});
-  await until("document.querySelector('.rowActions').textContent.includes('16 reports')");
+  await until("document.querySelector('.rowActions')?.textContent.includes('16 reports')");
   await js("Array.from(document.querySelectorAll('.rowActions button')).find(b=>b.textContent==='Next').click()");
   await until("document.querySelector('.rowActions').textContent.includes('Page 2')");
   assert(await js("document.querySelector('.inspectBody').textContent.includes('unassigned')"));
   await filter({tier:"Unscored",min_score:"1"});
   await until("document.querySelector('.inspectBody').textContent.includes('No matching incidents')");
   await js("Array.from(document.querySelectorAll('.incidentFilters button')).find(b=>b.textContent==='Clear').click()");
-  await until("document.querySelector('.rowActions').textContent.includes('6,156 reports · Page 1')");
+  await until("document.querySelector('.rowActions')?.textContent.includes('6,156 reports · Page 1')");
+  }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
-  console.log("Browser acceptance passed. Four screenshots saved; zero external requests or JavaScript exceptions.");
+  console.log((sample?"Sample":"November")+" desktop/mobile passed. Zero external page requests or JavaScript exceptions.");
   await call("Browser.close").catch(()=>{});
 }finally{
   ws?.close();

@@ -65,7 +65,7 @@ function reportError(error){
   $("status").replaceChildren(el("p","error",error.message));
 }
 function kpis(w){
-  const cards=[["Raw reports",w.raw,"Original 311 reports","incidents"],["Scored incidents",w.scored,"Numerical priority assigned","scored"],
+  const cards=[["Raw reports",w.raw,state.sample?"Fictional reports":"Original 311 reports","incidents"],["Scored incidents",w.scored,"Numerical priority assigned","scored"],
     ["Excluded reports",w.excluded,"Data-quality backlog","exclusions"],["Triggered reviews",w.triggered_reviews,"Priority or hazard trigger","provenance"]];
   return el("section","kpis",...cards.map(([label,value,note,glyph],i)=>el("div","kpi"+(i===3?" accent":""),
     el("div","kpiTop",label,icon(glyph)),el("strong","",fmt(value)),el("small","",note))));
@@ -83,7 +83,7 @@ function scoreTerm(label,value){
   return el("div","",line(label,score(value)),bar);
 }
 function showRecord(r,body){
-  body.replaceChildren(el("div","metaLine",el("span","mono","311 / "+r.unique_key),badge(r.priority_tier)),
+  body.replaceChildren(el("div","metaLine",el("span","mono",(state.sample?"Sample / ":"311 / ")+r.unique_key),badge(r.priority_tier)),
     el("h3","",r.descriptor||r.complaint_type),el("div","subtle",r.borough+" · "+r.created_date.slice(0,10)));
   const flags=el("div","reviewFlags",line("Hazard review",r.hazard_review_required?"Required":"No trigger"),
     line("Emergency review",r.emergency_review_required?"Required":"No trigger"));
@@ -149,7 +149,7 @@ async function overview(root,m,base,signal){
     const b=button(text,fn);b.title=label;b.setAttribute("aria-label",label);controls.append(b);
   }
   stage.append(canvas,controls);
-  const mapPanel=el("section","panel",head("Incident map","2024 Census tracts · New York City",icon("map")),
+  const mapPanel=el("section","panel",head("Incident map",state.sample?"Fictional locations · Schematic boundaries":"2024 Census tracts · New York City",icon("map")),
     tools,stage,el("div","mapFoot",counter,el("span","","Select a point to inspect"),el("span","",fmt(m.workload.excluded)+" excluded from map")));
   const layout=el("div","mapGrid",mapPanel,panel);
   const expand=button("Expand map",()=>{
@@ -190,14 +190,12 @@ async function overview(root,m,base,signal){
   state.map=mapView(canvas,geometry,points,id=>selectIncident(id,body,base,signal));state.map.filter(tier);
   if(points.length)await selectIncident(points[0].id,body,base,signal);
 }
-function incidentFilters(apply){
+function incidentFilters(kind,apply){
   const form=el("form","incidentFilters");
   function field(label,name,input){
     input.name=name;
     form.append(el("label","",label,input));
   }
-  const search=el("input");search.type="search";search.maxLength=160;
-  field("311 ID or descriptor","q",search);
   function choices(label,name,options){
     const select=el("select");
     for(const [value,text] of options){
@@ -206,22 +204,29 @@ function incidentFilters(apply){
     field(label,name,select);
   }
   const all=[["","All"]];
-  choices("Source borough","borough",all.concat(["Bronx","Brooklyn","Manhattan","Queens","Staten Island"].map(x=>[x,x])));
-  choices("Priority","tier",all.concat([...tiers,"Unscored"].map(x=>[x,x])));
-  choices("Review trigger","trigger",all.concat([["high_or_critical","Priority only"],["hazard_flag","Hazard only"],
-    ["high_or_critical_and_hazard","Priority + hazard"],["no_trigger","No trigger"]]));
-  choices("Emergency review","emergency",all.concat([["true","Required"],["false","No trigger"]]));
-  for(const [label,name] of [["Minimum score","min_score"],["Maximum score","max_score"]]){
-    const input=el("input");input.type="number";input.min="1";input.max="14.5";input.step="0.01";field(label,name,input);
+  const triggers=[["high_or_critical","Priority only"],["hazard_flag","Hazard only"],["high_or_critical_and_hazard","Priority + hazard"]];
+  if(kind==="incidents"){
+    const search=el("input");search.type="search";search.maxLength=160;
+    field(state.sample?"Sample ID or descriptor":"311 ID or descriptor","q",search);
+    choices("Source borough","borough",all.concat(["Bronx","Brooklyn","Manhattan","Queens","Staten Island"].map(x=>[x,x])));
+    choices("Priority","tier",all.concat([...tiers,"Unscored"].map(x=>[x,x])));
+    triggers.push(["no_trigger","No trigger"]);
   }
-  choices("Sort by","sort",[["score_desc","Score: highest first"],["score_asc","Score: lowest first"],
-    ["id_asc","311 ID: ascending"],["id_desc","311 ID: descending"]]);
+  choices("Review trigger","trigger",all.concat(triggers));
+  choices("Emergency review","emergency",all.concat([["true","Required"],["false","No trigger"]]));
+  if(kind==="incidents"){
+    for(const [label,name] of [["Minimum score","min_score"],["Maximum score","max_score"]]){
+      const input=el("input");input.type="number";input.min="1";input.max="14.5";input.step="0.01";field(label,name,input);
+    }
+    choices("Sort by","sort",[["score_desc","Score: highest first"],["score_asc","Score: lowest first"],
+      ["id_asc","ID: ascending"],["id_desc","ID: descending"]]);
+  }
   const submit=el("button","chip","Apply");submit.type="submit";
   form.append(submit,button("Clear",()=>{form.reset();form.requestSubmit();},"chip"));
   form.addEventListener("submit",event=>{
     event.preventDefault();
     const {min_score:min,max_score:max}=form.elements;
-    if(min.value && max.value && min.valueAsNumber>max.valueAsNumber){
+    if(min?.value && max.value && min.valueAsNumber>max.valueAsNumber){
       max.setCustomValidity("Enter a maximum at least as large as the minimum.");max.reportValidity();max.setCustomValidity("");return;
     }
     apply(new URLSearchParams([...new FormData(form)].filter(([,value])=>value!=="")));
@@ -235,22 +240,32 @@ async function listScreen(root,m,base,signal,kind){
     kind==="exclusions"?fmt(w.excluded)+" excluded · "+fmt(w.excluded_hazards)+" flagged for additional review":fmt(w.raw)+" archived reports";
   const {panel,body}=inspector(),content=el("div"),controls=el("div","mapTools"),list=el("section","panel",head(screens[kind][1],intro),controls,content);
   root.append(el("div","listLayout",list,panel));
-  let history=[null],page=0,hazard=false,generation=0;
+  let hazard=false,generation=0;
   let filters=new URLSearchParams();
-  if(kind==="incidents")controls.replaceWith(incidentFilters(selection=>{
-    filters=selection;page=0;history=[null];load().catch(reportError);
+  function reset(){
+    ++state.selected;
+    content.replaceChildren();body.replaceChildren();
+    load().catch(reportError);
+  }
+  if(kind==="incidents"||kind==="reviews")controls.replaceWith(incidentFilters(kind,selection=>{
+    filters=selection;reset();
   }));
   if(kind==="exclusions"){
     for(const [label,flag] of [["All excluded",false],["Hazard-flagged",true]]){
-      const b=button(label,()=>{hazard=flag;page=0;history=[null];for(const other of controls.children)other.setAttribute("aria-pressed",other===b);load().catch(reportError);},"chip");
+      const b=button(label,()=>{hazard=flag;for(const other of controls.children)other.setAttribute("aria-pressed",other===b);reset();},"chip");
       b.setAttribute("aria-pressed",flag===hazard);controls.append(b);
     }
   }
-  async function load(){
+  async function load(history=[null]){
+    const page=history.length-1;
     const gen=++generation,query=new URLSearchParams(filters);query.set("limit","15");
     if(history[page])query.set("cursor",history[page]);
     if(hazard)query.set("hazard","true");
-    const result=await json(base+"/"+kind+"?"+query,signal);if(gen!==generation||signal.aborted)return;
+    let result;
+    try{result=await json(base+"/"+kind+"?"+query,signal);}
+    catch(error){if(gen===generation&&!signal.aborted)throw error;return;}
+    if(gen!==generation||signal.aborted)return;
+    $("status").replaceChildren();
     function highlight(btn){
       content.querySelector("[aria-current]")?.removeAttribute("aria-current");
       btn.setAttribute("aria-current","true");
@@ -261,10 +276,15 @@ async function listScreen(root,m,base,signal,kind){
       r.descriptor||r.complaint_type,r.borough,badge(r.priority_tier),...(kind==="incidents"?[score(r.priority_score)]:[]),kind==="exclusions"?
       (r.hazard_review_required?(r.emergency_review_required?"Hazard + emergency":"Hazard review"):explain(r.coordinate_finding)):
       r.status==="excluded"?(r.hazard_review_required?"Hazard flag":"No trigger"):explain(r.operational_review_reason)]);
-    const prev=button("Previous",()=>{page--;load().catch(reportError);});
-    const next=button("Next",()=>{history[++page]=result.next_cursor;load().catch(reportError);});
+    async function navigate(target){
+      prev.disabled=true;next.disabled=true;
+      try{await load(target);}
+      catch(error){prev.disabled=!page;next.disabled=!result.next_cursor;reportError(error);}
+    }
+    const prev=button("Previous",()=>navigate(history.slice(0,-1)));
+    const next=button("Next",()=>navigate([...history,result.next_cursor]));
     prev.disabled=!page;next.disabled=!result.next_cursor;
-    content.replaceChildren(table(["311 ID","Descriptor","Borough","Tier",...(kind==="incidents"?["Score"]:[]),kind==="exclusions"?"Finding":"Review trigger"],rows),
+    content.replaceChildren(table([state.sample?"Sample ID":"311 ID","Descriptor","Borough","Tier",...(kind==="incidents"?["Score"]:[]),kind==="exclusions"?"Finding":"Review trigger"],rows),
       el("div","rowActions",fmt(result.total)+" reports · Page "+(page+1),el("div","",prev,next)));
     ++state.selected;
     if(rows.length){highlight(rows[0][0]);showRecord(result.items[0],body);}
@@ -313,14 +333,17 @@ async function render(){
   const {signal}=controller,view=state.screen,base="/api/v1/cohorts/"+state.cohort;
   const [short,title,subtitle]=screens[view];$("breadcrumb").textContent=short;$("pageTitle").textContent=title;$("subtitle").textContent=subtitle;
   for(const b of $("nav").children){if(b.dataset.screen===view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");}
-  const root=$("workspace");root.replaceChildren();$("status").textContent="Loading verified historical data…";
+  const root=$("workspace");root.replaceChildren();$("status").textContent="Loading local data…";
+  if(state.sample && ["overview","incidents","provenance"].includes(view))$("subtitle").textContent="Fictional reports from the bundled synthetic dataset.";
   try{
     const m=await json(base+"/metrics",signal);if(signal.aborted)return;$("status").replaceChildren();
     if(view==="overview"){await overview(root,m,base,signal);return;}
     if(["reviews","exclusions","incidents"].includes(view)){await listScreen(root,m,base,signal,view);return;}
     if(view==="allocation"){
       const {items}=await json(base+"/allocation",signal);if(signal.aborted)return;
-      root.append(kpis(m.workload),allocationChart(items),sensitivityChart(m),
+      root.append(kpis(m.workload),allocationChart(items));
+      if(m.sensitivity)root.append(sensitivityChart(m));
+      root.append(
         el("section","panel lower",head("Urgent allocation","High + Critical share of scored reports · Manhattan reference"),
         table(["Source borough","Urgent / scored","Urgent rate","DIR","Exact ratio","0.80 criterion","Review rate"],
           items.map(r=>[r.borough,fmt(r.urgent)+" / "+fmt(r.scored),pct(r.urgent_rate),r.dir?.toFixed(6)??"Unavailable",
@@ -329,6 +352,11 @@ async function render(){
       return;
     }
     const p=await json(base+"/provenance",signal);if(signal.aborted)return;
+    if(state.sample){
+      root.append(el("section","panel",head("Synthetic sample provenance",p.description),
+        el("div","panelText",el("p","","Sample bundle SHA-256"),el("code","hash",p.sample_sha256))));
+      return;
+    }
     const block=el("div","panelText");for(const [label,value] of [["Accessibility candidate",p.candidate],["Frozen checkpoint",p.checkpoint],
       ["Evaluation manifest SHA-256",p.evaluation_sha256],["2024 TIGER boundary SHA-256",p.boundary_sha256]]){
       block.append(el("p","smallLabel prov",label),el("code","hash",value));
@@ -343,4 +371,19 @@ async function render(){
     }
   }catch(e){reportError(e);}
 }
-render();
+async function initialize(){
+  const metadata=await json("/api/v1/cohorts");
+  state.sample=metadata.data_kind==="synthetic";
+  const labels={combined:"Nov 1–14, 2026 · Combined",week1:"Nov 1–7, 2026 · Week 1",
+    week2:"Nov 8–14, 2026 · Week 2",sample:"Synthetic sample"};
+  for(const key of ["combined","week1","week2","sample"].filter(key=>metadata.cohorts.includes(key))){
+    $("cohort").add(new Option(labels[key],key));
+  }
+  state.cohort=$("cohort").value;
+  document.querySelector(".archiveTag").textContent=metadata.context;
+  document.title="CityPulse · "+metadata.context;
+  document.querySelector("footer").textContent=state.sample?"Synthetic reports and schematic geography. All values are illustrative.":
+    "Historical November 2026 development data. Scores describe archived numerical priorities and do not prescribe repairs.";
+  await render();
+}
+initialize().catch(reportError);

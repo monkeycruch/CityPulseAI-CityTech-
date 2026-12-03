@@ -1,4 +1,16 @@
-# Local November development dashboard
+# Local CityPulse dashboard
+
+## Portable synthetic demonstration
+
+On Windows x64, create a project environment using Python 3.11.9 (`py -3.11 -m venv .venv`). Prepare it with the hash-locked demo dependencies in [Dependencies](#dependencies). For this mode, the demo lock suffices. From the repository root run:
+
+```powershell
+.\.venv\Scripts\python.exe -B -m demo_api.main --sample
+```
+
+Open http://127.0.0.1:8765/. The five hand-authored records illustrate numerical priority, independent hazard and emergency flags, a neutral accessibility fallback and an exclusion with unassigned score and tier. The rectangles on the map are schematic. The reports, dates and allocation figures are fictional. The server verifies the bundled sample JSON against its own SHA-256 pin. The UI labels each view, the API advertises only the `sample` cohort, and its provenance endpoint identifies the sample bundle. Every response identifies its source in `X-CityPulse-Data-Kind`.
+
+## Verified November demonstration (default)
 
 Run from the sandbox root on Windows x64 with the project Python 3.11.9 environment. The default server listens on **127.0.0.1:8765**. Open **http://127.0.0.1:8765/**. Use Ctrl+C to stop a foreground run.
 
@@ -48,11 +60,13 @@ Lists accept `limit` (1–1,000), `cursor`, `tier` and `hazard`. Follow `next_cu
 
 ## Verification
 
+The review queue combines a trigger filter (priority only, hazard only, or both) with emergency-review status. Applying or clearing a selection returns to page one. Previous and Next remain disabled while a page request is pending.
+
 The incident index searches the original 311 ID or descriptor by substring (case-insensitive). Apply combines source borough, tier (including Unscored), exclusive review trigger, emergency flag and inclusive candidate score bounds. A score bound excludes null scores. The corresponding API parameters are `q`, `borough`, `tier`, `trigger`, `emergency`, `min_score` and `max_score`. Use `sort` values `score_desc` (default), `score_asc`, `id_asc` or `id_desc`. Score sorts place unscored records last and break ties by ascending original string ID. Cursors require the same selection, page size and sort order.
 
 On another Windows x64 computer, restore the verified archive directories above and prepare the project Python 3.11.9 environment with the core, geospatial and locked demo dependencies. For the headless checks, put Node.js 22 or newer on PATH and use a local desktop installation of Google Chrome under Program Files or Microsoft Edge under Program Files (x86). The test discovers the executable through the Windows environment. It uses Node built-ins and the browser's DevTools protocol; it requires no npm packages, WebDriver download or Node dependency directory.
 
-Start the application in one PowerShell window using the command at the top of this guide. From the repository root in a second window, run the commands below. The browser needs loopback access to the app on port 8765 and an ephemeral local debugging port, plus write access to `output/demo_review/` for a temporary profile and four PNGs. The browser check rejects page requests outside the demo origin and disables external hostname resolution. The Node helper rejects HTTP redirects on its local fetches.
+Start the verified November server in one PowerShell window. From the repository root in a second window, run the commands below. For synthetic browser acceptance, start the server with `--sample` and run `node tests/demo_browser.mjs --sample`. The browser uses loopback and an ephemeral local debugging port. It writes four November PNGs and two sample PNGs under `output/demo_review/`. The browser check rejects page requests outside the demo origin and disables external hostname resolution. The Node helper rejects HTTP redirects on its local fetches.
 
 ```powershell
 $env:TMPDIR = (Resolve-Path output).Path
