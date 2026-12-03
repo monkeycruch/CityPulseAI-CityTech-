@@ -1,0 +1,243 @@
+{
+  "description": "Hand-authored fictional reports and schematic map polygons for a UI demonstration.",
+  "records": [
+    {
+      "unique_key": "0001",
+      "descriptor": "Synthetic raised pavement",
+      "borough": "Manhattan",
+      "created_date": "2000-01-01",
+      "priority_tier": "High",
+      "hazard_review_required": "False",
+      "emergency_review_required": "False",
+      "hazard_review_level": "no_rule_match",
+      "operational_review_required": "True",
+      "operational_review_reason": "high_or_critical",
+      "severity": 3,
+      "accessibility": 2,
+      "weather": 1,
+      "impact": 1.5,
+      "complaints": 1,
+      "accessibility_original": 2,
+      "priority_score": 7.5,
+      "priority_score_original": 7.5,
+      "priority_tier_original": "High",
+      "missing_estimate_fallback": "False",
+      "latitude": 40.76,
+      "longitude": -73.98,
+      "age65_pct": 15,
+      "disability_pct": 12
+    },
+    {
+      "unique_key": "0002",
+      "descriptor": "Synthetic open excavation",
+      "borough": "Manhattan",
+      "created_date": "2000-01-01",
+      "priority_tier": "Critical",
+      "hazard_review_required": "True",
+      "emergency_review_required": "True",
+      "hazard_review_level": "urgent_review",
+      "operational_review_required": "True",
+      "operational_review_reason": "high_or_critical_and_hazard",
+      "severity": 4,
+      "accessibility": 2,
+      "weather": 1,
+      "impact": 1.5,
+      "complaints": 1,
+      "accessibility_original": 2,
+      "priority_score": 8.5,
+      "priority_score_original": 8.5,
+      "priority_tier_original": "Critical",
+      "missing_estimate_fallback": "False",
+      "latitude": 40.78,
+      "longitude": -73.97,
+      "age65_pct": 15,
+      "disability_pct": 12
+    },
+    {
+      "unique_key": "0003",
+      "descriptor": "Synthetic uneven surface",
+      "borough": "Queens",
+      "created_date": "2000-01-01",
+      "priority_tier": "Low",
+      "hazard_review_required": "True",
+      "emergency_review_required": "False",
+      "hazard_review_level": "hazard_review",
+      "operational_review_required": "True",
+      "operational_review_reason": "hazard_flag",
+      "severity": 2,
+      "accessibility": 1,
+      "weather": 1,
+      "impact": 1.5,
+      "complaints": 1,
+      "accessibility_original": 1,
+      "priority_score": 5.5,
+      "priority_score_original": 5.5,
+      "priority_tier_original": "Low",
+      "missing_estimate_fallback": "True",
+      "latitude": 40.73,
+      "longitude": -73.81
+    },
+    {
+      "unique_key": "0004",
+      "descriptor": "Synthetic worn surface",
+      "borough": "Queens",
+      "created_date": "2000-01-01",
+      "priority_tier": "Low",
+      "hazard_review_required": "False",
+      "emergency_review_required": "False",
+      "hazard_review_level": "no_rule_match",
+      "operational_review_required": "False",
+      "operational_review_reason": "no_trigger",
+      "severity": 2,
+      "accessibility": 1,
+      "weather": 1,
+      "impact": 1.5,
+      "complaints": 1,
+      "accessibility_original": 1,
+      "priority_score": 5.5,
+      "priority_score_original": 5.5,
+      "priority_tier_original": "Low",
+      "missing_estimate_fallback": "False",
+      "latitude": 40.74,
+      "longitude": -73.82,
+      "age65_pct": 15,
+      "disability_pct": 12
+    },
+    {
+      "unique_key": "0005",
+      "descriptor": "Synthetic opening with missing location",
+      "borough": "Queens",
+      "created_date": "2000-01-01",
+      "priority_tier": null,
+      "hazard_review_required": "True",
+      "emergency_review_required": "True",
+      "hazard_review_level": "urgent_review",
+      "operational_review_required": "False",
+      "operational_review_reason": null,
+      "latitude": "",
+      "longitude": "",
+      "latitude_status": "missing",
+      "longitude_status": "missing",
+      "exclusion_reason": "unusable_coordinate_pair",
+      "coordinate_finding": "both_missing"
+    }
+  ],
+  "geometry": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "properties": {},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -74,
+                40.74
+              ],
+              [
+                -73.95,
+                40.74
+              ],
+              [
+                -73.95,
+                40.8
+              ],
+              [
+                -74,
+                40.8
+              ],
+              [
+                -74,
+                40.74
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "type": "Feature",
+        "properties": {},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -73.84,
+                40.71
+              ],
+              [
+                -73.79,
+                40.71
+              ],
+              [
+                -73.79,
+                40.76
+              ],
+              [
+                -73.84,
+                40.76
+              ],
+              [
+                -73.84,
+                40.71
+              ]
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "metrics": {
+    "workload": {
+      "raw": 5,
+      "scored": 4,
+      "excluded": 1,
+      "urgent": 2,
+      "urgent_rate": 0.5,
+      "scored_reviews": 3,
+      "triggered_reviews": 4,
+      "numerical_only": 1,
+      "hazard_only": 1,
+      "both": 1,
+      "excluded_hazards": 1,
+      "hazard_flags": 3,
+      "emergency_flags": 2
+    },
+    "tiers": {
+      "Low": 2,
+      "Medium": 0,
+      "High": 1,
+      "Critical": 1
+    },
+    "tier_rates": {
+      "Low": 0.5,
+      "Medium": 0,
+      "High": 0.25,
+      "Critical": 0.25
+    },
+    "allocation": [
+      {
+        "borough": "Manhattan",
+        "urgent": 2,
+        "scored": 2,
+        "urgent_rate": 1,
+        "dir": 1,
+        "dir_fraction": "1/1",
+        "dir_status": "at_or_above_0.80",
+        "review_rate": 1
+      },
+      {
+        "borough": "Queens",
+        "urgent": 0,
+        "scored": 2,
+        "urgent_rate": 0,
+        "dir": 0,
+        "dir_fraction": "0/1",
+        "dir_status": "below_0.80",
+        "review_rate": 0.5
+      }
+    ]
+  }
+}

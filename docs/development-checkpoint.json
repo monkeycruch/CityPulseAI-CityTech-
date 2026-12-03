@@ -1,0 +1,129 @@
+{
+  "candidate": "acs2024-tract-relative-v1",
+  "scope": "Frozen development only",
+  "python": "3.11.9",
+  "dependencies": {
+    "geopandas": "1.2.0",
+    "numpy": "2.4.6",
+    "packaging": "26.4",
+    "pandas": "3.0.6",
+    "pyogrio": "0.13.0",
+    "pyproj": "3.7.2",
+    "requests": "2.34.2",
+    "shapely": "2.2.0"
+  },
+  "development_counts": [
+    {
+      "period": "week1",
+      "raw": 3111,
+      "scored": 2674,
+      "unscored": 437,
+      "numerical_urgent": 681,
+      "scored_reviews": 683,
+      "unscored_hazard_reviews": 11,
+      "combined_triggered": 694,
+      "combined_hazards": 255,
+      "combined_emergency": 219
+    },
+    {
+      "period": "week2",
+      "raw": 3045,
+      "scored": 2609,
+      "unscored": 436,
+      "numerical_urgent": 655,
+      "scored_reviews": 657,
+      "unscored_hazard_reviews": 5,
+      "combined_triggered": 662,
+      "combined_hazards": 240,
+      "combined_emergency": 202
+    },
+    {
+      "period": "combined",
+      "raw": 6156,
+      "scored": 5283,
+      "unscored": 873,
+      "numerical_urgent": 1336,
+      "scored_reviews": 1340,
+      "unscored_hazard_reviews": 16,
+      "combined_triggered": 1356,
+      "combined_hazards": 495,
+      "combined_emergency": 421
+    }
+  ],
+  "verified_recovery_files": 55,
+  "verified_census_files": 4,
+  "replayed_output_sha256": {
+    "output/preparation/coverage.json": "6f85e2a91686ee21fa493554ed8048843f52d38d490fbd44cd6330d6cf9de8cc",
+    "output/preparation/distributions.csv": "fc41c49efa24848a1871dce517ec2caa5e958b7817076556e96c6bc0811d8a4b",
+    "output/preparation/selected_definitions.csv": "fb460251d7e14b54a4ea6c760c30732bc5aaf90a410f9e7ff90aa54048fd91d7",
+    "output/preparation/tract_demographics.csv": "11ea3979a755e8616317aac6483affc8edfb41aa6cd50a7a1b449925aeb51b0e",
+    "output/preparation/week1_development.csv": "fbd1f2be853c1f12f473e0c388826a3b8805a800d7bc09c38015034508c171fa",
+    "output/preparation/week1_raw.csv": "96cbea2115edb36b8f5946ab748f32b1da4f114a70080b5f147b1df8155fe5cf",
+    "output/preparation/week2_development.csv": "a47b48b187d42a5107a8f94ec58c4c0b444048343823e2e01d1b7363ec7e884c",
+    "output/preparation/week2_raw.csv": "4bf1e278af077dab4eb4c3e2111c6b29f00d51c0a1b5850250fcb6b2a19c310b",
+    "output/accessibility_v1/accessibility_scored.csv": "979f35fe6468d72b4f179579d5509b87165a62cad49517f865790ba4eebdbb06",
+    "output/accessibility_v1/borough_statistics.csv": "bc93a3426282039fec7a21c29765c0c03fd4bb49d9c86dcf0b4faaac9cd910ed",
+    "output/accessibility_v1/coordinate_exclusions.csv": "ce52cb9792914c6ec51831777c3fb20bef9a775764202f50d12f2adbbd1d1dc0",
+    "output/accessibility_v1/paired_changes.csv": "e5adb5d4c852f19cef0ad83a4cc796dd823a445e247859ae0612b3ac3ecb2f26",
+    "output/accessibility_v1/paired_incidents.csv": "b4a2b72c73d4daf18df072e574418f90810d05dd4afc08f60431bcab134a430f",
+    "output/accessibility_v1/references.json": "8839e3a6868607723348f16b17cc5210c79ba581d6667f03f4d0f5c565117dc8",
+    "output/accessibility_v1/tier_transitions.csv": "42d8d6946f7f89406f6d4c6446dd36a1e6b7324e3712ff7ae016553e2d70a62d",
+    "output/accessibility_v1/workloads.csv": "31aeebe2a1a0ad877bee6f97f61551122d05b8d9afbc8a061004ad5720c5a6ad",
+    "output/operational_review_v1/hazard_only.csv": "8a3798fac97f2c39e2f9c4209531ca6dbff25359d074d8e7e9651d170919d263",
+    "output/operational_review_v1/review_queue.csv": "de5792af6df4a68cf3e26bf906e0a128fa37a08937a90da2735f976157fb70e2",
+    "output/operational_review_v1/review_scored.csv": "253a3d46ef157606652322c5a32568fcbc89911662b8ba830d812ae089b19419",
+    "output/operational_review_v1/workload.csv": "070b484882a6870e5894ac9222e768de471b2363d92784d6404ad346e7949ec9",
+    "output/coordinate_audit_v1/coordinate_findings.csv": "653e68ee5044718c8181a7f6ca19ef7162cd6b9e85b21acbe3a551ccba572ce6",
+    "output/coordinate_audit_v1/excluded_hazard_flags.csv": "c27a0a67759990122781c39172282b9b10daea4b34d3f1b1f99e9b4e4a475130",
+    "output/coordinate_audit_v1/excluded_manual_review.csv": "b7f394afa6d883e839197ed71f726f2e99db52bbfe4f40f85e7342642d2eb5f6",
+    "output/coordinate_audit_v1/exclusions_by_descriptor.csv": "d342f7edc23966c7ddd7820fcee68b9a8d33d1fb60a0514050397bca29637f1c"
+  },
+  "manifest_sha256": {
+    "docs/operational-candidate-v1.json": "ffbdd180980e37a146dabb7a93ad31fc6db1e614fe8994064130f6cfaec09975",
+    "output/recovery_v1/manifest.json": "c4432b13b306dc7f71f629f480a14a7210e8ad4e60465876b85718daaa24159e",
+    "output/census_cache/manifest.json": "0e2e92ba382f0b9a8637831e0ad4876995c9239872cb3868a32af60cc21eeba3",
+    "output/preparation/versions.json": "700d122c79b7ce1cf22271a6f5c1195b8c7ea960f36dc9df5ee9acec51bef1da",
+    "output/accessibility_v1/references.json": "8839e3a6868607723348f16b17cc5210c79ba581d6667f03f4d0f5c565117dc8"
+  },
+  "base_commit": "376c5704f16f0732cb226e6662fdcddb31d5e9c2",
+  "validation_decision": {
+    "historical_window": [
+      "2026-11-15",
+      "2026-11-22"
+    ],
+    "historical_status": "independence unestablished; unevaluated",
+    "prospective_window_proposed": [
+      "2026-12-06",
+      "2026-12-13"
+    ],
+    "end_exclusive": true,
+    "timezone": "America/New_York",
+    "protocol_sha256": "494ee9b739d3eb2ae96d0a6f302c8805c27f7a590b503f00bfce88d77bee126d",
+    "decision_and_proposal_sha256": "850b4ea8bc04e4c8e1143c08ef98f3c53591525cfe4e6e41c3b64915896fac1b"
+  },
+  "approved_validation_cohort": {
+    "start_local": "2026-12-06T00:00:00",
+    "end_exclusive_local": "2026-12-13T00:00:00",
+    "timezone": "America/New_York",
+    "access": "Defer retrieval and inspection until the window closes and required source data are available."
+  },
+  "frozen_worktree_text_eol": {
+    "ingest_311.py": "CRLF",
+    "clean_data.py": "CRLF",
+    "feature_engineering.py": "CRLF",
+    "run_pipeline.py": "CRLF",
+    "scoring_formula.py": "CRLF",
+    "weather_data.py": "CRLF",
+    "hazard_review.py": "CRLF",
+    "facility_impact.py": "CRLF",
+    "prepare_tracts.py": "LF",
+    "accessibility_data.py": "LF",
+    "fairness.py": "CRLF",
+    "operational_review.py": "LF",
+    "coordinate_audit.py": "LF",
+    "docs/operational-candidate-v1.json": "CRLF",
+    "docs/development-validation-checkpoint.md": "LF",
+    "docs/november-holdout-protocol.md": "LF"
+  },
+  "source_fingerprint_note": "Frozen hashes measure working-tree bytes. When verifying a normalized Git text blob on another checkout, restore its listed line endings in memory before computing SHA-256. Verify cached data files against their original bytes."
+}

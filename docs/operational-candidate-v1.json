@@ -1,0 +1,347 @@
+{
+  "candidate": "acs2024-tract-relative-v1",
+  "base_commit": "376c570",
+  "development_snapshot": "recovery_v1",
+  "ingest": {
+    "source": "https://data.cityofnewyork.us/resource/erm2-nwe9.json",
+    "complaints": [
+      "Pothole",
+      "Street Condition",
+      "Sidewalk Condition",
+      "Street Light Condition"
+    ],
+    "fields": [
+      "unique_key",
+      "created_date",
+      "closed_date",
+      "complaint_type",
+      "descriptor",
+      "borough",
+      "latitude",
+      "longitude",
+      "status"
+    ],
+    "window": "NYC local created_date, inclusive start, exclusive end",
+    "clean": "Numeric IDs, parseable creation timestamp, recognized borough and complaint type. Latitude 40.4774..40.9176 and longitude -74.2591..-73.7004 inclusive. Last valid row per ID; reconcile all raw exclusions."
+  },
+  "severity": {
+    "version": "deterministic-proxy-v3-hazard-descriptors",
+    "defaults": {
+      "Pothole": 4.0,
+      "Street Condition": 3.0,
+      "Sidewalk Condition": 2.0,
+      "Street Light Condition": 1.0
+    },
+    "pothole_override": "Street Condition / Pothole = 4",
+    "casefold_trimmed_overrides": {
+      "lamppost wire exposed": 5.0,
+      "wood pole wires exposed": 5.0,
+      "lamppost knocked down": 5.0,
+      "cave-in": 5.0,
+      "lamppost leaning": 4.0,
+      "fixture/luminaire hanging": 4.0,
+      "sidewalk collapsed": 4.0,
+      "plate condition - open": 4.0
+    }
+  },
+  "weather": {
+    "version": "era5-prior24h-heuristic-v1",
+    "model": "era5",
+    "url": "https://archive-api.open-meteo.com/v1/archive",
+    "points": {
+      "Bronx": [
+        40.8448,
+        -73.8648
+      ],
+      "Brooklyn": [
+        40.6501,
+        -73.9496
+      ],
+      "Manhattan": [
+        40.7831,
+        -73.9712
+      ],
+      "Queens": [
+        40.7282,
+        -73.7949
+      ],
+      "Staten Island": [
+        40.579,
+        -74.1502
+      ]
+    },
+    "variables": [
+      "temperature_2m",
+      "precipitation",
+      "snowfall"
+    ],
+    "window": "Prior 24 contiguous valid hourly UTC samples ending at incident hour. Interpret NYC wall-clock ambiguous hour as earlier; reject nonexistent times and missing weather.",
+    "rules_descending": [
+      [
+        "min <= 0 < max and snow > 0",
+        1.5
+      ],
+      [
+        "min <= 0 < max",
+        1.4
+      ],
+      [
+        "snow > 0 or min <= 0",
+        1.3
+      ],
+      [
+        "precip >= 10 mm",
+        1.2
+      ],
+      [
+        "precip > 0",
+        1.1
+      ],
+      [
+        "otherwise",
+        1.0
+      ]
+    ]
+  },
+  "complaint_calibration": {
+    "id": "393e10036d9878d535476d8f0c18f1d54fde63458187eab764eeb620b1231bdf",
+    "settings": {
+      "baseline_window": {
+        "start": "2026-10-01",
+        "end_exclusive": "2026-11-01"
+      },
+      "baseline_records": 12847,
+      "normalization": "citywide",
+      "complaint_scores": {
+        "Bronx": 1.0,
+        "Brooklyn": 0.95,
+        "Manhattan": 0.88,
+        "Queens": 0.97,
+        "Staten Island": 1.82
+      }
+    },
+    "population": {
+      "Brooklyn": 2736074,
+      "Queens": 2405464,
+      "Manhattan": 1694251,
+      "Bronx": 1472654,
+      "Staten Island": 495747
+    },
+    "reporting_weights": {
+      "Bronx": 1.35,
+      "Brooklyn": 1.1,
+      "Queens": 1.15,
+      "Manhattan": 1.0,
+      "Staten Island": 1.2
+    },
+    "lookup": "Original source borough; frozen October citywide adjusted-rate ratios, capped [0,2], two decimals."
+  },
+  "impact": {
+    "version": "facdb-hybrid-v1",
+    "geographic_version": "facdb-nearest-v1",
+    "snapshot_id": "9ba8ac4e3fec33dfee408f64117314b61033431bce83c2e9fc7e8fb8e51b75e5",
+    "retrieved_utc": "2026-12-01T23:55:47.109699+00:00",
+    "selection": {
+      "school": [
+        "SCHOOLS (K-12)",
+        [
+          "CHARTER K-12 SCHOOLS",
+          "NON-PUBLIC K-12 SCHOOLS",
+          "PUBLIC AND PRIVATE SPECIAL EDUCATION SCHOOLS",
+          "PUBLIC K-12 SCHOOLS"
+        ],
+        1.0
+      ],
+      "health": [
+        "HEALTH CARE",
+        [
+          "HOSPITALS AND CLINICS"
+        ],
+        1.0
+      ],
+      "transport": [
+        "TRANSPORTATION",
+        [
+          "BUS DEPOTS AND TERMINALS",
+          "PORTS AND FERRY LANDINGS"
+        ],
+        0.5
+      ],
+      "senior": [
+        "HUMAN SERVICES",
+        [
+          "SENIOR SERVICES"
+        ],
+        0.5
+      ]
+    },
+    "source": "https://data.cityofnewyork.us/resource/ji82-xba5.json",
+    "radius_m": 6371008.8,
+    "distance": "Nearest valid record per category across all boroughs; Haversine; UID order breaks ties",
+    "distance_weight": "<=200m:1, <=400m:0.5, <=500m:0.25, beyond:0",
+    "hybrid": "1.5 + 0.5 * sum(category_weight * distance_weight)",
+    "missing": "Fail on invalid incident coordinates or any empty facility category"
+  },
+  "geography": {
+    "state": "36",
+    "counties": [
+      "005",
+      "047",
+      "061",
+      "081",
+      "085"
+    ],
+    "source_crs": "EPSG:4326",
+    "polygon_crs": "EPSG:4269",
+    "boundary_sha256": "80010cc0b3e1ef6d8c27072ec7f679f328d0e1d82b3b96cb744e8811df8221c7",
+    "boundary_member_sha256": {
+      "tl_2024_36_tract.cpg": "3ad3031f5503a4404af825262ee8232cc04d4ea6683d42c5dd0a2f2a27ac9824",
+      "tl_2024_36_tract.dbf": "c8689327a9cfd645e186ab879156b43bafe1801ae67787441f4275f3238e0e1c",
+      "tl_2024_36_tract.prj": "0b9041e921d9ebb43247d314608fe9e38a0b008ee793067fc1806199ea1fb9dd",
+      "tl_2024_36_tract.shp": "c4f17a0452c490d704f539f339ed134ddcadc8c2ab0a2accdf21319582247ee6",
+      "tl_2024_36_tract.shx": "92b758415f5c4aea3cd78310c32214a9850b62d12822603b2a1686107c46a772"
+    },
+    "rule": "Unique intersecting tract; retain all candidate IDs on ambiguity. Preserve source and tract boroughs; coordinate tract controls demographics."
+  },
+  "census_cache": {
+    "ACS20245YR_Table_Shells.txt": {
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/documentation/ACS20245YR_Table_Shells.txt",
+      "retrieved_utc": "2026-12-01T23:53:58.634051+00:00",
+      "bytes": 5622840,
+      "sha256": "5b46f4af873744a415c4974204010db976e2a61ff916674732f81c496a6b517d"
+    },
+    "tl_2024_36_tract.zip": {
+      "url": "https://www2.census.gov/geo/tiger/TIGER2024/TRACT/tl_2024_36_tract.zip",
+      "retrieved_utc": "2026-12-01T23:53:59.152422+00:00",
+      "bytes": 8853911,
+      "sha256": "80010cc0b3e1ef6d8c27072ec7f679f328d0e1d82b3b96cb744e8811df8221c7"
+    },
+    "acsdt5y2024-b01001.dat": {
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01001.dat",
+      "retrieved_utc": "2026-12-01T23:54:04.635420+00:00",
+      "bytes": 200356282,
+      "sha256": "1637b18a96881b81e050df1cd3d5ac38a33208b9b69b40e1dbeb3c4e13718f0e"
+    },
+    "acsdt5y2024-b18101.dat": {
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b18101.dat",
+      "retrieved_utc": "2026-12-01T23:54:07.131490+00:00",
+      "bytes": 86298310,
+      "sha256": "efd8f4945ac4c4986b9a7b9478b7b831e83cc1430e0ead22b2d1f47eae8d4ec4"
+    }
+  },
+  "accessibility": {
+    "version": "acs2024-tract-relative-v1",
+    "weights": {
+      "age65": 0.5,
+      "disability": 0.5
+    },
+    "cap_after_sum": 2,
+    "formula": "min(2, 0.5 * age65_pct / age65_reference_pct + 0.5 * disability_pct / disability_reference_pct)",
+    "refs": {
+      "age65": {
+        "numerator": 1404296,
+        "denominator": 8483844,
+        "pct": 16.552591018882477
+      },
+      "disability": {
+        "numerator": 1046747,
+        "denominator": 8429077,
+        "pct": 12.418287316630279
+      }
+    },
+    "original_borough_comparator": {
+      "Bronx": 1.3,
+      "Brooklyn": 1.1,
+      "Queens": 1.0,
+      "Staten Island": 1.0,
+      "Manhattan": 0.9
+    },
+    "missing": "Absent required tract estimate, including zero population denominator or no unique tract: accessibility 1.0, explicitly flagged. Observed zero is valid. Missing MOE alone leaves point score intact.",
+    "uncertainty": "Carry both derived percentage MOEs and margin > estimate flags; exploratory endpoints clip percentages to [0,100], with fixed references."
+  },
+  "priority": {
+    "version": "311-v2-imad-thresholds-v1",
+    "ranges": {
+      "severity": [
+        1.0,
+        5.0
+      ],
+      "weather": [
+        1.0,
+        1.5
+      ],
+      "impact": [
+        0.0,
+        3.0
+      ],
+      "complaints": [
+        0.0,
+        2.0
+      ],
+      "accessibility": [
+        0.0,
+        2.0
+      ]
+    },
+    "formula": "(severity * weather + impact + complaints + accessibility).round(2) before inclusive thresholds",
+    "thresholds": {
+      "Critical": 8.14,
+      "High": 7.42,
+      "Medium": 6.63,
+      "Low": 0.0
+    }
+  },
+  "hazard": {
+    "version": "descriptor-review-v1",
+    "urgent": {
+      "lamppost wire exposed": "reported exposed electrical wire",
+      "wood pole wires exposed": "reported exposed electrical wire",
+      "lamppost knocked down": "reported fallen pole",
+      "cave-in": "reported road cave-in"
+    },
+    "review": {
+      "lamppost leaning": "reported leaning pole",
+      "fixture/luminaire hanging": "reported hanging fixture",
+      "sidewalk collapsed": "reported sidewalk collapse",
+      "plate condition - open": "reported open street plate"
+    },
+    "missing": "Descriptor missing is flagged separately; all exact matches trim whitespace and casefold."
+  },
+  "operations": {
+    "version": "priority-or-hazard-review-v1",
+    "rule": "High or Critical tier OR hazard_review_required. Preserve emergency_review_required separately."
+  },
+  "allocation": {
+    "metric": "High and Critical fraction by source borough divided by Manhattan fraction; zero/missing reference is unavailable",
+    "bronx_development_DIR_four_decimals": 0.7996,
+    "below_0_80": true
+  },
+  "versions": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "geopandas": "1.2.0",
+    "pyproj": "3.7.2",
+    "shapely": "2.2.0",
+    "pyogrio": "0.13.0"
+  },
+  "file_sha256": {
+    "output/recovery_v1/october/base/calibration.json": "28983ced1d8ff9ebcf3c94f8bfc5e279d051866c5693d8aea79c3274fc27b795",
+    "output/recovery_v1/facility_cache/facdb.json": "120c4acc9b2d96e4775656523c62805fdd411174ab31c71de2562cacb34bac5f",
+    "output/accessibility_v1/references.json": "8839e3a6868607723348f16b17cc5210c79ba581d6667f03f4d0f5c565117dc8",
+    "output/preparation/tract_demographics.csv": "11ea3979a755e8616317aac6483affc8edfb41aa6cd50a7a1b449925aeb51b0e",
+    "output/accessibility_v1/accessibility_scored.csv": "979f35fe6468d72b4f179579d5509b87165a62cad49517f865790ba4eebdbb06",
+    "ingest_311.py": "9bd75725fc2e2b61967d47b7e087ddeac9d7a0ddfcae99bd9837aacdf05a288e",
+    "clean_data.py": "a142f3add8e2da834d2fb7baa5ce3a4c417ee6ddc89e321e829357d46b8f2666",
+    "feature_engineering.py": "bc2f7be3d80277b510fb6cf98e657e1b56a4befdc9cff3f67ca040a8daee7204",
+    "run_pipeline.py": "81c2401f4839472f355e9c4a86818c1e235c602571ba3f34b1d2ca5829374241",
+    "scoring_formula.py": "b0f5d10cff600968acb43cd4f8bc4823132192e202e46fa773ceb99311b0baf6",
+    "weather_data.py": "a0c9a25d90da9af3e5d92a713254d2360b11294e105da53639f62b0852111d44",
+    "hazard_review.py": "a829dda7dec234ca6f5cae60c7c69b7f3d57742eef3740f6bdb30f99520e95a7",
+    "facility_impact.py": "f122c620711d98efb527e0e59253ab75547a85c92a89707c34801e1f8b200428",
+    "prepare_tracts.py": "77b2d7498b75d951e2b3c5e750d393c72b9dd5cb450a67f57b16799d9bfcaca5",
+    "accessibility_data.py": "51bed547cbd2a7982b84714b9d61a6e7e81cc2639d0251cf0521e946881adfab",
+    "fairness.py": "2d2b0150864db9cb4669adfb4e2ad6034ff874103ae26b749b656ea8b66f24d4",
+    "operational_review.py": "e1d3573c5de88801c3fab9fb65579c98504ff5eda4abdb331bb91e149bdad12b",
+    "coordinate_audit.py": "1d9150fc5b8738b2624c1391bdcd0f1510a7cc85aad3269193570bed71ce7b33"
+  }
+}

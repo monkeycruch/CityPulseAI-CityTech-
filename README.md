@@ -1,213 +1,54 @@
-# CityPulse AI — Data, Equity Scoring & Dashboard
+# CityPulse AI
 
-> **Development branch: 311-v2.** This branch fixes scoring consistency and test-row alignment. Historical model/fairness figures below are prior prototype results, not revalidated V2 results. The model learns formula-generated labels; it does not establish actual repair urgency. Imad's backend thresholds are not changed.
+CityPulse AI is a City Tech research prototype for reviewing New York City road and sidewalk reports. A deterministic scoring engine combines reported severity, weather, nearby facilities, complaint history and neighborhood accessibility. A read-only dashboard shows how each score was assembled and surfaces independent hazard and emergency flags.
 
-**CET4973 — Intro to Artificial Intelligence | Spring 2026**  
-**New York City College of Technology, CUNY**  
-**Team:** Mohammed Imad, Ronny Yeap  
-**Mentor:** Prof. Benito Mendoza-Garcia  
-**Repository:** https://github.com/monkeycruch/CityPulseAI-CityTech-
+**[Open the live synthetic dashboard](https://citypulse-ai-demo.onrender.com/)**
 
----
+[Portfolio case study](docs/portfolio.md) · [Architecture](docs/architecture.md) · [Local setup](docs/local-demo.md) · [Render deployment guide](docs/public-demo-render.md)
 
-## Overview
+**November development results.** Across November 1–14, 2026, the pipeline scored 5,283 of 6,156 NYC 311 reports. It retained all 873 exclusions with reasons and unassigned numerical scores. Sixteen excluded reports still triggered hazard review. These counts describe the review workload under the frozen methodology. Actual repair urgency and outcomes require separate evidence.
 
-New York City prioritizes road and sidewalk repairs largely based on 311 complaint volume. This approach systematically under-serves neighborhoods where residents report issues less frequently due to language barriers, limited internet access, or lower civic engagement — not because their roads are in better condition.
+## Explore the dashboard
 
-CityPulse AI replaces complaint-driven prioritization with an **equity-aware machine learning pipeline**. It pulls real NYC 311 complaint data, applies a custom priority scoring formula adjusted for neighborhood underreporting, trains three ML classifiers, and serves results through a live FastAPI backend connected to an interactive Leaflet.js dashboard.
+![CityPulse desktop dashboard showing a synthetic incident on a schematic map and its score breakdown](docs/images/synthetic-overview.png)
 
----
+The screenshot uses fictional reports and schematic geography. The [case study](docs/portfolio.md#dashboard-gallery) also shows the mobile dashboard and the exclusions inspector.
 
-## What's Been Built
+1. Select a point on the incident map to see the score inputs. Compare the original borough accessibility term with the tract estimate and inspect any fallback.
+2. Open the review queue to see which incidents qualify through priority, hazard, or both. The exclusions backlog preserves unscored reports, their exclusion reasons and any review flags.
+3. Compare source-borough allocation rates and use the provenance view to identify the artifacts behind the figures.
 
-| Component | Status | Description |
-|---|---|---|
-| Real 311 data ingestion | ✅ Done | 10,000 real NYC 311 records via Socrata API |
-| Priority scoring formula | ✅ Done | 5-feature equity-adjusted formula |
-| ML models (LR, RF, XGBoost) | ✅ Done | Trained and evaluated on real data |
-| Fairness analysis (DIR) | ✅ Done | All 5 boroughs pass the 0.80 threshold |
-| FastAPI backend | ✅ Done | REST API serving live scored incidents |
-| Leaflet.js dashboard | ✅ Done | Interactive map with filters and priority queue |
+## Run locally
 
----
+Use the Windows x64 Python 3.11.9 environment and hash-locked demo dependencies described in the [local demo guide](docs/local-demo.md). From the repository root, run the following PowerShell command to explore five fictional reports and schematic geography.
 
-## Repository Structure
+~~~powershell
+.\.venv\Scripts\python.exe -B -m demo_api.main --sample
+~~~
 
-```
-CityPulseAI-CityTech-/
-├── README.md
-├── notebooks/
-│   ├── CityPulse_Real_311_Pipeline.ipynb   # Data ingestion + model training
-│   └── CityPulse_Backend.ipynb             # FastAPI backend server
-├── src/
-│   └── scoring_formula.py                  # Standalone scoring formula module
-├── dashboard/
-│   └── citypulse_dashboard_api.html        # Interactive Leaflet.js dashboard
-└── samples/
-    └── citypulse_real_311_scored.csv       # 10,000 real scored incidents
-```
+For the real November development results, use the default command below with the approved local archives and geospatial dependencies. Startup verifies the archives and stops if any required asset is missing or differs.
 
----
+~~~powershell
+.\.venv\Scripts\python.exe -B -m demo_api.main
+~~~
 
-## How to Run
+Open [the local dashboard](http://127.0.0.1:8765/). Press Ctrl+C to stop the server.
 
-### 1 — Model Training Pipeline
-1. Open `CityPulse_Real_311_Pipeline.ipynb` from this branch in Google Colab and upload this branch's `scoring_formula.py` into `/content`.
-2. Add your Socrata API token to Colab Secrets as `SOCRATA_TOKEN`
-3. Runtime → **Run all** (`Ctrl+F9`)
-4. Downloads figures and CSV to `/content/`
+The [Render runbook](docs/public-demo-render.md) records the deployed revision and verification steps for future releases.
 
-### 2 — FastAPI Backend
-1. Open `CityPulse_Backend.ipynb` in Google Colab
-2. Add your ngrok token to Colab Secrets as `NGROK_AUTHTOKEN` with Notebook access ON
-3. Run all 5 cells in order
-4. Cell 5 outputs a public ngrok URL — keep this cell running
-5. Copy the URL into the dashboard HTML
+## Developer entry points
 
-### 3 — Dashboard
-1. Open `index.html` in a text editor
-2. Replace `YOUR_NGROK_URL_HERE` with your ngrok URL from Step 2
-3. Open the file in your browser
-
-### 4 — Scoring Formula (standalone)
-```bash
-python scoring_formula.py
-```
-Prints a working demo with 3 example incidents scored and explained.
-
----
-
-## Priority Scoring Formula
-
-```
-Priority Score = (Severity × Weather) + Impact + Complaints + Accessibility
-```
-
-| Feature | Range | Source |
-|---|---|---|
-| Severity | 1.0–5.0 | CV model output (Team 1) — complaint-type proxy used currently |
-| Weather | 1.0–1.5× | OpenWeatherMap One Call API 3.0 |
-| Impact | 0.0–3.0 | NYC facility proximity (schools, hospitals) |
-| Complaints | 0.0–2.0 | NYC 311 Open Data, normalized for underreporting rate |
-| Accessibility | 0.0–2.0 | ACS 2022 borough-level vulnerability estimates |
-
-**Priority Tiers (calibrated to real data distribution):**
-
-| Tier | Score | Response Time | Count in dataset |
-|---|---|---|---|
-| Critical | ≥ 9.0 | Within 24 hours | 22 (0.2%) |
-| High | 6.5–8.99 | Within 48 hours | 4,302 (43.0%) |
-| Medium | 4.0–6.49 | 1–2 weeks | 5,293 (52.9%) |
-| Low | < 4.0 | Routine queue | 383 (3.8%) |
-
-> Thresholds were calibrated against the real data distribution. The original proposal used ≥11 for Critical based on a theoretical maximum of 14.5. Analysis of 10,000 real NYC 311 records revealed a practical score maximum of 9.81 due to seasonal weather constraints, so thresholds were adjusted accordingly.
-
----
-
-## Model Results (Real 311 Data, n=10,000)
-
-| Model | Test Accuracy | Test Macro F1 | Notes |
-|---|---|---|---|
-| Logistic Regression (baseline) | 0.971 | 0.942 | Best generalization |
-| Random Forest | 0.950 | 0.922 | Slight overfitting |
-| XGBoost (final model) | ~0.950 | ~0.940 | Best Critical class recall |
-
-**XGBoost was selected in the historical experiment** for Critical-class recall. The current shared application does not load a trained model; deployment is unverified.
-
-**Feature importance (XGBoost):**
-
-| Feature | Importance |
+| Area | Where to start |
 |---|---|
-| Severity | 0.376 |
-| Complaints | 0.265 |
-| Impact | 0.180 |
-| Accessibility | 0.124 |
-| Weather | 0.055 |
+| Data preparation and deterministic scoring | [Pipeline guide](docs/pipeline-v2.md) and [frozen candidate](docs/operational-candidate-v1.json) |
+| Archive verification and read-only FastAPI routes | [Catalog](demo_api/catalog.py) and [API](demo_api/main.py) |
+| Dashboard interactions and local map | [Dashboard controller](demo_ui/dashboard.js) and [map renderer](demo_ui/map.js) |
+| Regression coverage and project status | [Demo API tests](tests/test_demo_api.py) and [checkpoint handoff](docs/current-status.md) |
 
----
+The reserved validation window runs from December 6 at 00:00 through December 13 at 00:00, 2026, end-exclusive, America/New_York. Development, training and demonstrations exclude these records. The [validation protocol](docs/phase1-validation.md) governs acquisition and review. Historical notebook experiments used formula-generated labels. The dashboard serves deterministic results.
 
-## Fairness Results (Disparate Impact Ratio)
+## Project credits
 
-Historical notebook results (not validated; prediction-to-record alignment has been corrected in V2 and these figures must be recomputed):
+Mohammed Imad and Ronny Yeap developed CityPulse AI for CET4973, Intro to Artificial Intelligence, at New York City College of Technology, CUNY, with mentorship from Prof. Benito Mendoza-Garcia. For academic use only.
 
-| Borough | DIR | Result |
-|---|---|---|
-| Brooklyn | 1.35 | ✅ PASS |
-| Staten Island | 1.33 | ✅ PASS |
-| Queens | 1.28 | ✅ PASS |
-| Bronx | 1.23 | ✅ PASS |
-| Manhattan | 1.00 | ✅ PASS (reference) |
-
-The historical ratios above should not be used as evidence of fairness until the corrected notebook is rerun. Priority allocation ratios do not measure actual repair outcomes.
-
----
-
-## API Endpoints
-
-| Endpoint | Description | Example |
-|---|---|---|
-| `GET /api/health` | Health check | `/api/health` |
-| `GET /api/stats` | Tier counts by borough | `/api/stats?borough=Bronx` |
-| `GET /api/incidents` | All incidents (filterable) | `/api/incidents?tier=Critical&limit=50` |
-| `GET /api/top` | Top N by priority score | `/api/top?n=20&borough=Brooklyn` |
-
-Interactive API docs available at `/docs` when the backend is running.
-
----
-
-## Data Sources
-
-| Source | Access |
-|---|---|
-| NYC 311 Open Data | [data.cityofnewyork.us](https://data.cityofnewyork.us/Social-Services/311-Service-Requests-from-2010-to-Present/erm2-nwe9) |
-| OpenWeatherMap API | [openweathermap.org/api](https://openweathermap.org/api/one-call-3) |
-| NYC Facility Data | [data.cityofnewyork.us](https://data.cityofnewyork.us/) |
-| ACS 2022 Demographics | [census.gov](https://www.census.gov/programs-surveys/acs) |
-
----
-
-## Dependencies
-
-```
-scikit-learn
-xgboost
-pandas
-numpy
-matplotlib
-seaborn
-sodapy
-fastapi
-uvicorn
-pyngrok
-```
-
----
-
-## Roadmap
-
-- [ ] Connect Team 1 CV model output for real severity scores
-- [ ] Replace borough-level impact proxy with PostGIS spatial join
-- [ ] Add live OpenWeatherMap API calls
-- [ ] Deploy backend to self-hosted server (Docker + Portainer)
-- [ ] Add choropleth equity map by neighborhood
-- [ ] Add plain-English explanation per incident
-
----
-
-## Key References
-
-- Kontokosta, C. E., & Hong, B. (2021). Bias in smart city governance. *Sustainable Cities and Society, 64*, 102503.
-- Dolata, M., Feuerriegel, S., & Schwabe, G. (2022). A sociotechnical view of algorithmic fairness. *Information Systems Journal, 32*(4), 754–818.
-- Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *JMLR, 12*, 2825–2830.
-- Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. *KDD 2016*, 785–794.
-- NYC Open Data. (2024). 311 Service Requests from 2010 to Present. NYC OpenData.
-
----
-
-## License
-
-For academic use only — CET4973 Spring 2026, New York City College of Technology, CUNY.
-
-## V2 validation and integration
-
-Run `python -m pip install pandas numpy` then `python -m unittest discover -s tests -v` from the repository root. The new notebook clears historical outputs and imports the shared scoring engine. Rerun it to regenerate CSVs and fairness results; retain source identifiers, dates and status. The `samples` branch stores historical CSVs separately. Do not import V2 data into the production database until the schema, upsert key, and threshold policy have been agreed with the backend owner. The 311 sample uses proxy features and is not a random sample. No production database writes are part of this branch.
+Ronny's later contributions include the standalone NYC 311 pipeline, offline evaluation and verification, and the read-only FastAPI dashboard and portable synthetic demo. The [portfolio case study](docs/portfolio.md#team-and-individual-contributions) links to the implementation history.

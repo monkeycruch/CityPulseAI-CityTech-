@@ -1,0 +1,8 @@
+# Optional direct requirements for the proposed Python 3.11 demo and API tests.
+# Exact direct and transitive pins await a resolver run and integration tests.
+# Use the base server and framework distributions without optional extras.
+fastapi
+uvicorn
+pydantic>=2,<3
+# Test client for the read-only API.
+httpx
